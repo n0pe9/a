@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14121f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<title>To do RLG</title>
+<style>
+:root{--bg:#14121f;--card:#201d33;--card2:#2a2644;--txt:#f1eefc;--mut:#9a95b8;--xp:#7c5cff;--coin:#ffc233;--ok:#35d07f;--bad:#ff5c7a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(#14121f 85%,transparent);padding:calc(12px + env(safe-area-inset-top)) 16px 14px}
+.row{display:flex;align-items:center;gap:10px}
+.lvl{background:var(--xp);border-radius:12px;padding:6px 12px;font-weight:800}
+.coins{margin-left:auto;background:var(--card);border-radius:12px;padding:6px 12px;font-weight:800;color:var(--coin)}
+.bar{height:12px;background:var(--card);border-radius:8px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c5cff,#b39dff);transition:width .5s}
+.xptxt{font-size:12px;color:var(--mut);margin-top:4px;text-align:right}
+main{padding:0 16px}
+h2{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px}
+.item{background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.item .t{flex:1;min-width:0}
+.item .n{font-weight:600;word-break:break-word}
+.item .m{font-size:12px;color:var(--mut);margin-top:3px}
+.chk{width:36px;height:36px;border-radius:50%;border:2px solid var(--mut);background:none;color:#fff;font-size:18px;flex:none}
+.chk:active{background:var(--ok);border-color:var(--ok)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:8px;padding:2px 7px;margin-right:6px}
+.d0{background:#2c7a55}.d1{background:#2f6fb0}.d2{background:#a8642a}.d3{background:#b0306b}
+button.pri{background:var(--xp);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:700;font-size:15px}
+button.buy{background:var(--coin);color:#222;border:0;border-radius:10px;padding:8px 12px;font-weight:800}
+button.buy:disabled{opacity:.35}
+button.x{background:none;border:0;color:var(--mut);font-size:18px;padding:6px}
+button.use{background:var(--ok);color:#06210f;border:0;border-radius:10px;padding:8px 12px;font-weight:800}
+form{background:var(--card2);border-radius:14px;padding:12px;display:none;gap:8px;flex-direction:column;margin-bottom:12px}
+form.open{display:flex}
+input,select{background:var(--bg);color:var(--txt);border:1px solid #3a3560;border-radius:10px;padding:12px;font-size:16px;width:100%}
+.empty{text-align:center;color:var(--mut);padding:24px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #34305a}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:12px 0 10px;font-size:12px;font-weight:600}
+nav button span{display:block;font-size:22px}
+nav button.on{color:#fff}
+.view{display:none}.view.on{display:block}
+.stat{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #34305a}
+#toast{position:fixed;top:calc(80px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-20px);background:var(--ok);color:#06210f;font-weight:800;padding:10px 18px;border-radius:14px;opacity:0;transition:.3s;z-index:20;pointer-events:none;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.lv{background:var(--xp);color:#fff}
+.done{opacity:.55}
+.link{background:none;border:0;color:var(--bad);font-size:13px;margin-top:20px;text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+  <div class="row"><div class="lvl" id="lvl">Nv 1</div><div id="title" style="font-weight:700"></div><div class="coins" id="coins">🪙 0</div></div>
+  <div class="bar"><i id="xpbar"></i></div>
+  <div class="xptxt" id="xptxt"></div>
+</header>
+<div id="toast"></div>
+<main>
+<section class="view on" id="v-tasks">
+  <button class="pri" style="width:100%" onclick="toggle('tform')">＋ Nova tarefa</button>
+  <form id="tform" style="margin-top:10px" onsubmit="addTask(event)">
+    <input id="tname" placeholder="O que precisa ser feito?" required maxlength="80">
+    <select id="tdiff"></select>
+    <button class="pri">Adicionar</button>
+  </form>
+  <h2>Missões</h2><div id="tasks"></div>
+  <h2>Concluídas hoje</h2><div id="doneList"></div>
+</section>
+<section class="view" id="v-shop">
+  <button class="pri" style="width:100%" onclick="toggle('sform')">＋ Nova recompensa</button>
+  <form id="sform" style="margin-top:10px" onsubmit="addReward(event)">
+    <input id="sname" placeholder="Ex: Assistir um filme, Pizza, Sair com amigos" required maxlength="60">
+    <input id="sprice" type="number" min="1" placeholder="Preço em moedas" required inputmode="numeric">
+    <button class="pri">Adicionar à loja</button>
+  </form>
+  <h2>Loja</h2><div id="shop"></div>
+  <h2>Meu inventário</h2><div id="inv"></div>
+</section>
+<section class="view" id="v-prof">
+  <h2>Perfil</h2>
+  <div class="item" style="flex-direction:column;align-items:stretch" id="stats"></div>
+  <h2>Níveis de dificuldade</h2>
+  <div class="item" style="flex-direction:column;align-items:stretch" id="diffs"></div>
+  <button class="link" onclick="resetAll()">Apagar todos os dados</button>
+</section>
+</main>
+<nav>
+  <button class="on" data-v="tasks"><span>⚔️</span>Missões</button>
+  <button data-v="shop"><span>🛒</span>Loja</button>
+  <button data-v="prof"><span>👤</span>Perfil</button>
+</nav>
+<script>
+const DIFF=[
+ {n:'Fácil',xp:10,c:5,cls:'d0'},
+ {n:'Média',xp:25,c:15,cls:'d1'},
+ {n:'Difícil',xp:60,c:40,cls:'d2'},
+ {n:'Épica',xp:150,c:100,cls:'d3'}
+];
+const TITLES=['Novato','Aprendiz','Aventureiro','Guerreiro','Veterano','Herói','Mestre','Lenda'];
+const KEY='todoRLG.v1';
+const DEF={xp:0,coins:0,total:0,tasks:[],done:[],shop:[
+  {id:1,name:'Assistir um episódio de série',price:20},
+  {id:2,name:'Comer sua sobremesa favorita',price:50},
+  {id:3,name:'Sair com amigos',price:150}],inv:[],nid:10};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||structuredClone(DEF)}catch(e){S=structuredClone(DEF)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// nível n exige 100*n xp para subir
+const need=l=>100*l;
+function calc(){let l=1,x=S.xp;while(x>=need(l)){x-=need(l);l++}return{l,x,n:need(l)}}
+let toastT;
+function toast(msg,lv){const t=$('toast');t.textContent=msg;t.className='show'+(lv?' lv':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='',2200);if(navigator.vibrate)navigator.vibrate(lv?[60,40,60]:30)}
+function toggle(id){$(id).classList.toggle('open')}
+function addTask(e){e.preventDefault();S.tasks.push({id:S.nid++,name:$('tname').value.trim(),d:+$('tdiff').value});$('tname').value='';save();render()}
+function complete(id){
+  const i=S.tasks.findIndex(t=>t.id==id);if(i<0)return;
+  const t=S.tasks.splice(i,1)[0],d=DIFF[t.d],before=calc().l;
+  S.xp+=d.xp;S.coins+=d.c;S.total++;
+  S.done.unshift({name:t.name,d:t.d,day:new Date().toDateString()});S.done=S.done.slice(0,50);
+  save();render();
+  const after=calc().l;
+  after>before?toast('🎉 Subiu para o nível '+after+'!',1):toast('+'+d.xp+' XP  +'+d.c+' 🪙');
+}
+function delTask(id){S.tasks=S.tasks.filter(t=>t.id!=id);save();render()}
+function addReward(e){e.preventDefault();S.shop.push({id:S.nid++,name:$('sname').value.trim(),price:Math.max(1,+$('sprice').value|0)});$('sname').value='';$('sprice').value='';save();render()}
+function delReward(id){S.shop=S.shop.filter(r=>r.id!=id);save();render()}
+function buy(id){const r=S.shop.find(r=>r.id==id);if(!r||S.coins<r.price)return;S.coins-=r.price;S.inv.push({uid:S.nid++,name:r.name});save();render();toast('Comprado: '+r.name)}
+function useItem(uid){S.inv=S.inv.filter(i=>i.uid!=uid);save();render();toast('Aproveite! 🎮')}
+function resetAll(){if(confirm('Apagar tudo e recomeçar?')){S=structuredClone(DEF);save();render()}}
+function render(){
+  const c=calc();
+  $('lvl').textContent='Nv '+c.l;$('title').textContent=TITLES[Math.min(Math.floor((c.l-1)/3),TITLES.length-1)];
+  $('coins').textContent='🪙 '+S.coins;
+  $('xpbar').style.width=(c.x/c.n*100)+'%';$('xptxt').textContent=c.x+' / '+c.n+' XP';
+  $('tasks').innerHTML=S.tasks.length?S.tasks.map(t=>{const d=DIFF[t.d];return `<div class="item"><button class="chk" onclick="complete(${t.id})">✓</button><div class="t"><div class="n">${esc(t.name)}</div><div class="m"><span class="tag ${d.cls}">${d.n}</span>+${d.xp} XP · +${d.c} 🪙</div></div><button class="x" onclick="delTask(${t.id})">✕</button></div>`}).join(''):'<div class="empty">Nenhuma missão. Crie a primeira!</div>';
+  const today=new Date().toDateString(),dn=S.done.filter(d=>d.day===today);
+  $('doneList').innerHTML=dn.length?dn.map(t=>`<div class="item done"><div class="t"><div class="n">✅ ${esc(t.name)}</div><div class="m">${DIFF[t.d].n}</div></div></div>`).join(''):'<div class="empty">Nada concluído hoje ainda.</div>';
+  $('shop').innerHTML=S.shop.length?S.shop.map(r=>`<div class="item"><div class="t"><div class="n">${esc(r.name)}</div><div class="m">🪙 ${r.price}</div></div><button class="buy" ${S.coins<r.price?'disabled':''} onclick="buy(${r.id})">Comprar</button><button class="x" onclick="delReward(${r.id})">✕</button></div>`).join(''):'<div class="empty">Loja vazia. Adicione recompensas!</div>';
+  $('inv').innerHTML=S.inv.length?S.inv.map(i=>`<div class="item"><div class="t"><div class="n">🎁 ${esc(i.name)}</div></div><button class="use" onclick="useItem(${i.uid})">Usar</button></div>`).join(''):'<div class="empty">Nada comprado ainda.</div>';
+  $('stats').innerHTML=`<div class="stat"><span>Nível</span><b>${c.l}</b></div><div class="stat"><span>XP total</span><b>${S.xp}</b></div><div class="stat"><span>Tarefas concluídas</span><b>${S.total}</b></div><div class="stat" style="border:0"><span>Moedas</span><b>🪙 ${S.coins}</b></div>`;
+  $('diffs').innerHTML=DIFF.map(d=>`<div class="stat"><span class="tag ${d.cls}">${d.n}</span><span>${d.xp} XP · ${d.c} 🪙</span></div>`).join('');
+}
+$('tdiff').innerHTML=DIFF.map((d,i)=>`<option value="${i}">${d.n} (+${d.xp} XP, +${d.c} 🪙)</option>`).join('');
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+  scrollTo(0,0)});
+render();
+</script>
+</body>
+</html>
