@@ -47,7 +47,18 @@ nav button.on{color:#fff}
 #toast{position:fixed;top:calc(80px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-20px);background:var(--ok);color:#06210f;font-weight:800;padding:10px 18px;border-radius:14px;opacity:0;transition:.3s;z-index:20;pointer-events:none;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.lv{background:var(--xp);color:#fff}
+#toast.bad{background:var(--bad);color:#fff}
 .done{opacity:.55}
+.late{border:1px solid var(--bad)}
+.late .m b{color:var(--bad)}
+.fire{color:#ff9a3c;font-weight:800;margin-left:6px}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+label.ck{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
+label.ck input{width:auto}
+.prog{font-size:13px;color:var(--mut);margin:0 0 8px}
+.prog b{color:var(--txt)}
+.lock{opacity:.8}
+.log{font-size:13px;color:var(--mut);padding:6px 0;border-bottom:1px solid #34305a}
 .link{background:none;border:0;color:var(--bad);font-size:13px;margin-top:20px;text-decoration:underline}
 </style>
 </head>
@@ -60,13 +71,26 @@ nav button.on{color:#fff}
 <div id="toast"></div>
 <main>
 <section class="view on" id="v-tasks">
+  <h2 style="margin-top:6px">Hábitos de hoje</h2>
+  <div class="prog" id="hprog"></div>
+  <div id="habits"></div>
+  <button class="pri" style="width:100%;background:var(--card2)" onclick="toggle('hform')">＋ Novo hábito fixo</button>
+  <form id="hform" style="margin-top:10px" onsubmit="addHabit(event)">
+    <input id="hname" placeholder="Ex: Lavar rosto, Varrer chão" required maxlength="60">
+    <div class="row2"><input id="htime" type="time" value="09:00" required><select id="hdiff"></select></div>
+    <button class="pri">Adicionar hábito (todo dia)</button>
+  </form>
+
+  <h2>Tarefas com prazo</h2>
   <button class="pri" style="width:100%" onclick="toggle('tform')">＋ Nova tarefa</button>
   <form id="tform" style="margin-top:10px" onsubmit="addTask(event)">
     <input id="tname" placeholder="O que precisa ser feito?" required maxlength="80">
-    <select id="tdiff"></select>
+    <select id="tdiff" onchange="setDue()"></select>
+    <input id="tdue" type="datetime-local" required>
+    <div class="m" style="font-size:12px;color:var(--mut)">O prazo vem sugerido pela dificuldade, mas você pode mudar.</div>
     <button class="pri">Adicionar</button>
   </form>
-  <h2>Missões</h2><div id="tasks"></div>
+  <div id="tasks" style="margin-top:10px"></div>
   <h2>Concluídas hoje</h2><div id="doneList"></div>
 </section>
 <section class="view" id="v-shop">
@@ -74,6 +98,7 @@ nav button.on{color:#fff}
   <form id="sform" style="margin-top:10px" onsubmit="addReward(event)">
     <input id="sname" placeholder="Ex: Assistir um filme, Pizza, Sair com amigos" required maxlength="60">
     <input id="sprice" type="number" min="1" placeholder="Preço em moedas" required inputmode="numeric">
+    <label class="ck"><input type="checkbox" id="slock" checked> Só libera depois de cumprir os hábitos do dia</label>
     <button class="pri">Adicionar à loja</button>
   </form>
   <h2>Loja</h2><div id="shop"></div>
@@ -82,6 +107,8 @@ nav button.on{color:#fff}
 <section class="view" id="v-prof">
   <h2>Perfil</h2>
   <div class="item" style="flex-direction:column;align-items:stretch" id="stats"></div>
+  <h2>Histórico de penalidades</h2>
+  <div class="item" style="flex-direction:column;align-items:stretch" id="plog"></div>
   <h2>Níveis de dificuldade</h2>
   <div class="item" style="flex-direction:column;align-items:stretch" id="diffs"></div>
   <button class="link" onclick="resetAll()">Apagar todos os dados</button>
@@ -94,63 +121,162 @@ nav button.on{color:#fff}
 </nav>
 <script>
 const DIFF=[
- {n:'Fácil',xp:10,c:5,cls:'d0'},
- {n:'Média',xp:25,c:15,cls:'d1'},
- {n:'Difícil',xp:60,c:40,cls:'d2'},
- {n:'Épica',xp:150,c:100,cls:'d3'}
+ {n:'Fácil',xp:10,c:5,cls:'d0',h:3},
+ {n:'Média',xp:25,c:15,cls:'d1',h:24},
+ {n:'Difícil',xp:60,c:40,cls:'d2',h:72},
+ {n:'Épica',xp:150,c:100,cls:'d3',h:168}
 ];
+const PEN=0.5;            // perda ao falhar = 50% da recompensa
 const TITLES=['Novato','Aprendiz','Aventureiro','Guerreiro','Veterano','Herói','Mestre','Lenda'];
-const KEY='todoRLG.v1';
-const DEF={xp:0,coins:0,total:0,tasks:[],done:[],shop:[
-  {id:1,name:'Assistir um episódio de série',price:20},
-  {id:2,name:'Comer sua sobremesa favorita',price:50},
-  {id:3,name:'Sair com amigos',price:150}],inv:[],nid:10};
+const KEY='todoRLG.v2';
+const now0=Date.now();
+const DEF=()=>({xp:0,coins:0,total:0,tasks:[],done:[],log:[],nid:100,
+ habits:[
+  {id:1,name:'Lavar o rosto',time:'08:00',d:0},
+  {id:2,name:'Escovar os dentes',time:'08:15',d:0},
+  {id:3,name:'Arrumar a cama',time:'09:00',d:0},
+  {id:4,name:'Arrumar a casa',time:'12:00',d:1},
+  {id:5,name:'Varrer o chão',time:'18:00',d:1},
+  {id:6,name:'Lavar a louça',time:'20:00',d:0}
+ ].map(h=>({...h,created:now0,streak:0,best:0,res:{}})),
+ shop:[
+  {id:11,name:'Assistir um episódio de série',price:20,lock:true},
+  {id:12,name:'Comer sua sobremesa favorita',price:50,lock:true},
+  {id:13,name:'Sair com amigos',price:150,lock:true}],
+ inv:[]});
 let S;
-try{S=JSON.parse(localStorage.getItem(KEY))||structuredClone(DEF)}catch(e){S=structuredClone(DEF)}
+try{
+  S=JSON.parse(localStorage.getItem(KEY));
+  if(!S){ // migra dados da versão 1
+    const o=JSON.parse(localStorage.getItem('todoRLG.v1'));
+    S=DEF();
+    if(o){S.xp=o.xp||0;S.coins=o.coins||0;S.total=o.total||0;S.done=o.done||[];S.inv=o.inv||[];
+      S.tasks=(o.tasks||[]).map(t=>({...t,due:Date.now()+DIFF[t.d].h*36e5,pen:false}));
+      if(o.shop&&o.shop.length)S.shop=o.shop.map(r=>({...r,lock:true}));}
+  }
+}catch(e){S=DEF()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
-const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// nível n exige 100*n xp para subir
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dl=(day,time)=>new Date(day+'T'+time).getTime();
+const toInput=ms=>{const d=new Date(ms);return ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 const need=l=>100*l;
 function calc(){let l=1,x=S.xp;while(x>=need(l)){x-=need(l);l++}return{l,x,n:need(l)}}
+function fmt(ms){
+  const late=ms<0,m=Math.floor(Math.abs(ms)/6e4);
+  const t=m>=1440?Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h':m>=60?Math.floor(m/60)+'h '+m%60+'min':m+'min';
+  return late?'atrasada há '+t:'faltam '+t;
+}
 let toastT;
-function toast(msg,lv){const t=$('toast');t.textContent=msg;t.className='show'+(lv?' lv':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='',2200);if(navigator.vibrate)navigator.vibrate(lv?[60,40,60]:30)}
+function toast(msg,kind){const t=$('toast');t.textContent=msg;t.className='show'+(kind==='lv'?' lv':'')+(kind==='bad'?' bad':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='',2600);if(navigator.vibrate)navigator.vibrate(kind==='lv'?[60,40,60]:30)}
 function toggle(id){$(id).classList.toggle('open')}
-function addTask(e){e.preventDefault();S.tasks.push({id:S.nid++,name:$('tname').value.trim(),d:+$('tdiff').value});$('tname').value='';save();render()}
+
+// ---------- penalidades ----------
+function penalize(d,why){
+  const lx=Math.min(S.xp,Math.round(DIFF[d].xp*PEN)),lc=Math.min(S.coins,Math.round(DIFF[d].c*PEN));
+  S.xp-=lx;S.coins-=lc;
+  S.log.unshift({t:Date.now(),msg:why+' (−'+lx+' XP, −'+lc+' 🪙)'});S.log=S.log.slice(0,30);
+  return lx;
+}
+function check(){
+  const now=Date.now(),today=ymd(new Date(now));let lost=0,n=0;
+  S.habits.forEach(h=>{
+    for(let i=14;i>=0;i--){
+      const dt=new Date(now-i*864e5),day=ymd(dt);
+      if(h.res[day])continue;
+      const due=dl(day,h.time);
+      if(due<=h.created){h.res[day]='skip';continue}
+      if(due<now){h.res[day]='miss';h.streak=0;lost+=penalize(h.d,'Falhou: '+h.name+(day===today?'':' ('+day.slice(5).split('-').reverse().join('/')+')'));n++}
+    }
+  });
+  S.tasks.forEach(t=>{if(!t.pen&&t.due<now){t.pen=true;lost+=penalize(t.d,'Atrasou: '+t.name);n++}});
+  if(n){save();toast('⚠️ '+n+' falha(s): −'+lost+' XP','bad')}
+}
+
+// ---------- hábitos ----------
+function addHabit(e){e.preventDefault();
+  S.habits.push({id:S.nid++,name:$('hname').value.trim(),time:$('htime').value,d:+$('hdiff').value,created:Date.now(),streak:0,best:0,res:{}});
+  $('hname').value='';save();check();render()}
+function delHabit(id){const h=S.habits.find(x=>x.id==id);if(h&&confirm('Remover o hábito "'+h.name+'"?')){S.habits=S.habits.filter(x=>x.id!=id);save();render()}}
+function doHabit(id){
+  const h=S.habits.find(x=>x.id==id),now=Date.now(),today=ymd(new Date(now));
+  if(!h||h.res[today]||dl(today,h.time)<now)return;
+  const y=ymd(new Date(now-864e5));
+  h.streak=h.res[y]==='ok'?h.streak+1:1;h.best=Math.max(h.best,h.streak);
+  h.res[today]='ok';
+  const mult=1+Math.min(1,0.1*(h.streak-1)),d=DIFF[h.d],xp=Math.round(d.xp*mult),c=Math.round(d.c*mult);
+  award(xp,c,h.name,h.d,'+'+xp+' XP  +'+c+' 🪙'+(h.streak>1?'  🔥'+h.streak:''));
+}
+function award(xp,c,name,d,msg){
+  const before=calc().l;S.xp+=xp;S.coins+=c;S.total++;
+  S.done.unshift({name,d,day:new Date().toDateString()});S.done=S.done.slice(0,60);
+  save();render();const after=calc().l;
+  after>before?toast('🎉 Subiu para o nível '+after+'!','lv'):toast(msg);
+}
+const habitsDone=()=>S.habits.length>0&&S.habits.every(h=>{const r=h.res[ymd(new Date())];return r==='ok'||r==='skip'});
+
+// ---------- tarefas ----------
+function setDue(){$('tdue').value=toInput(Date.now()+DIFF[+$('tdiff').value].h*36e5)}
+function addTask(e){e.preventDefault();
+  const due=new Date($('tdue').value).getTime();if(!due)return;
+  S.tasks.push({id:S.nid++,name:$('tname').value.trim(),d:+$('tdiff').value,due,pen:false});
+  $('tname').value='';setDue();save();check();render()}
 function complete(id){
   const i=S.tasks.findIndex(t=>t.id==id);if(i<0)return;
-  const t=S.tasks.splice(i,1)[0],d=DIFF[t.d],before=calc().l;
-  S.xp+=d.xp;S.coins+=d.c;S.total++;
-  S.done.unshift({name:t.name,d:t.d,day:new Date().toDateString()});S.done=S.done.slice(0,50);
-  save();render();
-  const after=calc().l;
-  after>before?toast('🎉 Subiu para o nível '+after+'!',1):toast('+'+d.xp+' XP  +'+d.c+' 🪙');
+  const t=S.tasks.splice(i,1)[0],d=DIFF[t.d],late=t.due<Date.now(),k=late?0.5:1;
+  award(Math.round(d.xp*k),Math.round(d.c*k),t.name,t.d,'+'+Math.round(d.xp*k)+' XP  +'+Math.round(d.c*k)+' 🪙'+(late?' (atrasada: metade)':''));
 }
 function delTask(id){S.tasks=S.tasks.filter(t=>t.id!=id);save();render()}
-function addReward(e){e.preventDefault();S.shop.push({id:S.nid++,name:$('sname').value.trim(),price:Math.max(1,+$('sprice').value|0)});$('sname').value='';$('sprice').value='';save();render()}
+
+// ---------- loja ----------
+function addReward(e){e.preventDefault();S.shop.push({id:S.nid++,name:$('sname').value.trim(),price:Math.max(1,+$('sprice').value|0),lock:$('slock').checked});$('sname').value='';$('sprice').value='';save();render()}
 function delReward(id){S.shop=S.shop.filter(r=>r.id!=id);save();render()}
-function buy(id){const r=S.shop.find(r=>r.id==id);if(!r||S.coins<r.price)return;S.coins-=r.price;S.inv.push({uid:S.nid++,name:r.name});save();render();toast('Comprado: '+r.name)}
+function buy(id){const r=S.shop.find(r=>r.id==id);if(!r||S.coins<r.price||(r.lock&&!habitsDone()))return;S.coins-=r.price;S.inv.push({uid:S.nid++,name:r.name});save();render();toast('Comprado: '+r.name)}
 function useItem(uid){S.inv=S.inv.filter(i=>i.uid!=uid);save();render();toast('Aproveite! 🎮')}
-function resetAll(){if(confirm('Apagar tudo e recomeçar?')){S=structuredClone(DEF);save();render()}}
+function resetAll(){if(confirm('Apagar tudo e recomeçar?')){S=DEF();save();render()}}
+
+// ---------- render ----------
 function render(){
-  const c=calc();
+  const now=Date.now(),today=ymd(new Date(now)),c=calc();
   $('lvl').textContent='Nv '+c.l;$('title').textContent=TITLES[Math.min(Math.floor((c.l-1)/3),TITLES.length-1)];
   $('coins').textContent='🪙 '+S.coins;
   $('xpbar').style.width=(c.x/c.n*100)+'%';$('xptxt').textContent=c.x+' / '+c.n+' XP';
-  $('tasks').innerHTML=S.tasks.length?S.tasks.map(t=>{const d=DIFF[t.d];return `<div class="item"><button class="chk" onclick="complete(${t.id})">✓</button><div class="t"><div class="n">${esc(t.name)}</div><div class="m"><span class="tag ${d.cls}">${d.n}</span>+${d.xp} XP · +${d.c} 🪙</div></div><button class="x" onclick="delTask(${t.id})">✕</button></div>`}).join(''):'<div class="empty">Nenhuma missão. Crie a primeira!</div>';
-  const today=new Date().toDateString(),dn=S.done.filter(d=>d.day===today);
+  const okN=S.habits.filter(h=>['ok','skip'].includes(h.res[today])).length;
+  $('hprog').innerHTML='Cumpridos hoje: <b>'+okN+'/'+S.habits.length+'</b>'+(habitsDone()?' · 🔓 recompensas liberadas':' · 🔒 recompensas bloqueadas até cumprir todos');
+  const hs=[...S.habits].sort((a,b)=>a.time.localeCompare(b.time));
+  $('habits').innerHTML=hs.map(h=>{
+    const d=DIFF[h.d],r=h.res[today],due=dl(today,h.time),left=due-now;
+    let btn,meta;
+    if(r==='ok'){btn='<button class="chk" style="background:var(--ok);border-color:var(--ok)" disabled>✓</button>';meta='<b style="color:var(--ok)">Feito</b>'}
+    else if(r==='miss'){btn='<button class="chk" style="border-color:var(--bad);color:var(--bad)" disabled>✕</button>';meta='<b style="color:var(--bad)">Falhou hoje</b>'}
+    else {btn=`<button class="chk" onclick="doHabit(${h.id})">✓</button>`;meta='até '+h.time+' · '+fmt(left)}
+    return `<div class="item ${r==='ok'?'done':''} ${r==='miss'?'late':''}">${btn}<div class="t"><div class="n">${esc(h.name)}${h.streak>0?`<span class="fire">🔥${h.streak}</span>`:''}</div><div class="m"><span class="tag ${d.cls}">${d.n}</span>${meta}</div></div><button class="x" onclick="delHabit(${h.id})">✕</button></div>`}).join('')||'<div class="empty">Nenhum hábito fixo.</div>';
+  const ts=[...S.tasks].sort((a,b)=>a.due-b.due);
+  $('tasks').innerHTML=ts.length?ts.map(t=>{const d=DIFF[t.d],left=t.due-now,late=left<0;
+    return `<div class="item ${late?'late':''}"><button class="chk" onclick="complete(${t.id})">✓</button><div class="t"><div class="n">${esc(t.name)}</div><div class="m"><span class="tag ${d.cls}">${d.n}</span>${late?'<b>'+fmt(left)+'</b>':fmt(left)} · +${d.xp} XP · +${d.c} 🪙</div></div><button class="x" onclick="delTask(${t.id})">✕</button></div>`}).join(''):'<div class="empty">Nenhuma tarefa com prazo.</div>';
+  const dn=S.done.filter(d=>d.day===new Date().toDateString());
   $('doneList').innerHTML=dn.length?dn.map(t=>`<div class="item done"><div class="t"><div class="n">✅ ${esc(t.name)}</div><div class="m">${DIFF[t.d].n}</div></div></div>`).join(''):'<div class="empty">Nada concluído hoje ainda.</div>';
-  $('shop').innerHTML=S.shop.length?S.shop.map(r=>`<div class="item"><div class="t"><div class="n">${esc(r.name)}</div><div class="m">🪙 ${r.price}</div></div><button class="buy" ${S.coins<r.price?'disabled':''} onclick="buy(${r.id})">Comprar</button><button class="x" onclick="delReward(${r.id})">✕</button></div>`).join(''):'<div class="empty">Loja vazia. Adicione recompensas!</div>';
+  const unlocked=habitsDone();
+  $('shop').innerHTML=S.shop.length?S.shop.map(r=>{
+    const locked=r.lock&&!unlocked,poor=S.coins<r.price;
+    return `<div class="item ${locked?'lock':''}"><div class="t"><div class="n">${esc(r.name)}</div><div class="m">🪙 ${r.price}${r.lock?' · 🔒 exige hábitos do dia':''}</div></div><button class="buy" ${locked||poor?'disabled':''} onclick="buy(${r.id})">${locked?'🔒':'Comprar'}</button><button class="x" onclick="delReward(${r.id})">✕</button></div>`}).join(''):'<div class="empty">Loja vazia. Adicione recompensas!</div>';
   $('inv').innerHTML=S.inv.length?S.inv.map(i=>`<div class="item"><div class="t"><div class="n">🎁 ${esc(i.name)}</div></div><button class="use" onclick="useItem(${i.uid})">Usar</button></div>`).join(''):'<div class="empty">Nada comprado ainda.</div>';
-  $('stats').innerHTML=`<div class="stat"><span>Nível</span><b>${c.l}</b></div><div class="stat"><span>XP total</span><b>${S.xp}</b></div><div class="stat"><span>Tarefas concluídas</span><b>${S.total}</b></div><div class="stat" style="border:0"><span>Moedas</span><b>🪙 ${S.coins}</b></div>`;
-  $('diffs').innerHTML=DIFF.map(d=>`<div class="stat"><span class="tag ${d.cls}">${d.n}</span><span>${d.xp} XP · ${d.c} 🪙</span></div>`).join('');
+  const best=Math.max(0,...S.habits.map(h=>h.best));
+  $('stats').innerHTML=`<div class="stat"><span>Nível</span><b>${c.l}</b></div><div class="stat"><span>XP total</span><b>${S.xp}</b></div><div class="stat"><span>Tarefas concluídas</span><b>${S.total}</b></div><div class="stat"><span>Melhor sequência</span><b>🔥 ${best}</b></div><div class="stat" style="border:0"><span>Moedas</span><b>🪙 ${S.coins}</b></div>`;
+  $('plog').innerHTML=S.log.length?S.log.map(l=>`<div class="log">${new Date(l.t).toLocaleDateString('pt-BR')} · ${esc(l.msg)}</div>`).join(''):'<div class="empty">Sem falhas. Continue assim! 💪</div>';
+  $('diffs').innerHTML=DIFF.map(d=>`<div class="stat"><span class="tag ${d.cls}">${d.n}</span><span>${d.xp} XP · ${d.c} 🪙 · prazo ${d.h>=24?d.h/24+'d':d.h+'h'}</span></div>`).join('')+'<div class="m" style="font-size:12px;color:var(--mut);margin-top:8px">Falhar custa 50% da recompensa. Sequências dão +10% por dia (até +100%). Tarefa atrasada rende metade.</div>';
 }
-$('tdiff').innerHTML=DIFF.map((d,i)=>`<option value="${i}">${d.n} (+${d.xp} XP, +${d.c} 🪙)</option>`).join('');
+const opts=DIFF.map((d,i)=>`<option value="${i}">${d.n} (+${d.xp} XP, +${d.c} 🪙)</option>`).join('');
+$('tdiff').innerHTML=opts;$('hdiff').innerHTML=opts;setDue();
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
   scrollTo(0,0)});
-render();
+check();render();save();
+setInterval(()=>{check();render()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();render()}});
 </script>
 </body>
 </html>
