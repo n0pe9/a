@@ -59,6 +59,15 @@ label.ck input{width:auto}
 .prog b{color:var(--txt)}
 .lock{opacity:.8}
 .log{font-size:13px;color:var(--mut);padding:6px 0;border-bottom:1px solid #34305a}
+.ov{position:fixed;inset:0;background:var(--bg);z-index:50;overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 40px;display:none}
+.ov.open{display:block}
+#sf{display:block;background:none;padding:0;margin:0}
+.ov h1{margin:0 0 4px;font-size:24px}
+.ov p{color:var(--mut);margin:0 0 14px;font-size:14px}
+.fld{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
+.fld>label.l{display:block;font-weight:700;margin-bottom:8px}
+.fld .row2{align-items:center}
+.fld small{color:var(--mut);display:block;margin-top:6px}
 .link{background:none;border:0;color:var(--bad);font-size:13px;margin-top:20px;text-decoration:underline}
 </style>
 </head>
@@ -69,6 +78,22 @@ label.ck input{width:auto}
   <div class="xptxt" id="xptxt"></div>
 </header>
 <div id="toast"></div>
+<div class="ov" id="setup">
+  <h1>⚔️ Configurar sua rotina</h1>
+  <p>Responda uma vez e eu monto seus hábitos fixos com os horários certos. Dá para mudar depois.</p>
+  <form id="sf" onsubmit="finishSetup(event)">
+    <div class="fld"><label class="l">☀️ Horário de acordar</label><input type="time" id="s_wake" value="07:00" required></div>
+    <div class="fld"><label class="ck l"><input type="checkbox" id="s_work" checked onchange="$('s_wrow').style.display=this.checked?'flex':'none'"> 💼 Eu trabalho</label>
+      <div class="row2" id="s_wrow"><input type="time" id="s_ws" value="09:00"><input type="time" id="s_we" value="18:00"></div><small>Início e fim do expediente</small></div>
+    <div class="fld"><label class="ck l"><input type="checkbox" id="s_ex" checked onchange="$('s_ext').style.display=this.checked?'block':'none'"> 🏋️ Exercício diário</label>
+      <input type="time" id="s_ext" value="18:30"></div>
+    <div class="fld"><label class="ck l"><input type="checkbox" id="s_st" checked onchange="$('s_stt').style.display=this.checked?'block':'none'"> 📚 Estudar todo dia</label>
+      <input type="time" id="s_stt" value="20:00"></div>
+    <div class="fld"><label class="l">🌙 Horário de dormir</label><input type="time" id="s_sleep" value="23:00" required><small>Até 23:59. Esse é o prazo para ir dormir.</small></div>
+    <button class="pri" style="width:100%">Criar minha rotina</button>
+    <button type="button" class="link" style="display:block;margin:16px auto 0;color:var(--mut)" onclick="skipSetup()">Pular e usar hábitos padrão</button>
+  </form>
+</div>
 <main>
 <section class="view on" id="v-tasks">
   <h2 style="margin-top:6px">Hábitos de hoje</h2>
@@ -111,6 +136,7 @@ label.ck input{width:auto}
   <div class="item" style="flex-direction:column;align-items:stretch" id="plog"></div>
   <h2>Níveis de dificuldade</h2>
   <div class="item" style="flex-direction:column;align-items:stretch" id="diffs"></div>
+  <button class="link" style="color:var(--mut);display:block" onclick="openSetup()">Refazer configuração da rotina</button>
   <button class="link" onclick="resetAll()">Apagar todos os dados</button>
 </section>
 </main>
@@ -274,6 +300,30 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
   scrollTo(0,0)});
+
+// ---------- configuração inicial ----------
+function addMin(t,m){const [h,mi]=t.split(':').map(Number);const x=Math.max(0,Math.min(1439,h*60+mi+m));return pad(Math.floor(x/60))+':'+pad(x%60)}
+function openSetup(){
+  const c=S.setup;
+  if(c){$('s_wake').value=c.wake;$('s_work').checked=c.work;$('s_ws').value=c.ws;$('s_we').value=c.we;$('s_ex').checked=c.ex;$('s_ext').value=c.exT;$('s_st').checked=c.st;$('s_stt').value=c.stT;$('s_sleep').value=c.sleep}
+  ['s_work:s_wrow:flex','s_ex:s_ext:block','s_st:s_stt:block'].forEach(x=>{const [a,b,d]=x.split(':');$(b).style.display=$(a).checked?d:'none'});
+  $('setup').classList.add('open');scrollTo(0,0)}
+function skipSetup(){S.setup=S.setup||{wake:'07:00',work:true,ws:'09:00',we:'18:00',ex:true,exT:'18:30',st:true,stT:'20:00',sleep:'23:00',skipped:true};save();$('setup').classList.remove('open')}
+function finishSetup(e){
+  e.preventDefault();
+  const c={wake:$('s_wake').value,work:$('s_work').checked,ws:$('s_ws').value,we:$('s_we').value,ex:$('s_ex').checked,exT:$('s_ext').value,st:$('s_st').checked,stT:$('s_stt').value,sleep:$('s_sleep').value};
+  if(S.habits.length&&S.setup&&!S.setup.skipped&&!confirm('Isso substitui seus hábitos fixos atuais (XP e moedas ficam). Continuar?'))return;
+  const L=[['Acordar na hora',addMin(c.wake,10),0],['Lavar o rosto',addMin(c.wake,30),0],['Escovar os dentes',addMin(c.wake,40),0],['Arrumar a cama',addMin(c.wake,60),0],['Tomar café da manhã',addMin(c.wake,90),0]];
+  if(c.work)L.push(['Começar o trabalho',addMin(c.ws,10),1],['Cumprir o expediente',c.we,1]);
+  if(c.ex)L.push(['Exercício',c.exT,2]);
+  if(c.st)L.push(['Estudar',c.stT,2]);
+  const hb=c.work?addMin(c.we,60):'12:00';
+  L.push(['Arrumar a casa',hb,1],['Varrer o chão',addMin(hb,60),1],['Lavar a louça',addMin(c.sleep,-180),0],['Escovar os dentes (noite)',addMin(c.sleep,-30),0],['Ir dormir na hora',c.sleep,1]);
+  const t=Date.now();
+  S.habits=L.map(([name,time,d])=>({id:S.nid++,name,time,d,created:t,streak:0,best:0,res:{}}));
+  S.setup=c;save();$('setup').classList.remove('open');check();render();toast('Rotina criada! 💪');
+}
+if(!S.setup)openSetup();
 check();render();save();
 setInterval(()=>{check();render()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();render()}});
