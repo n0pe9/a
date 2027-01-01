@@ -38,7 +38,7 @@
   const g = {
     mode: 'start', time: 0, yaw: 0, pitch: 0, held: null, gun: false, signed: false, kicks: 0,
     bostal: 0, idle: 0, shake: 0, fovKick: 0, ticket: -1, queueDone: false, petition: false,
-    outside: false, loop: null, said: {}, doors: [], parts: [], fails: 0, solution: null,
+    outside: false, slow: 0, loop: null, said: {}, doors: [], parts: [], fails: 0, solution: null,
   };
 
   const TASKS = [
@@ -46,12 +46,13 @@
     ['milk', 'Pegar leite no setor de contenção'],
     ['cube', 'Não incendiar o Cubo de Companhia (de novo)'],
     ['petition', 'Entregar o abaixo-assinado ao Núcleo Central'],
+    ['stamps', 'Carimbar o formulário (3 carimbos)'],
   ];
-  const done = { consent: false, milk: false, cube: true, petition: false };
+  const done = { consent: false, milk: false, cube: true, petition: false, stamps: false };
   function drawTasks() {
-    $('tasks').innerHTML = TASKS.map(([k, t]) => `<li class="${done[k] ? 'done' : ''}">[${done[k] ? 'x' : ' '}] ${t}</li>`).join('');
+    $('tasks').innerHTML = TASKS.filter(([k]) => k !== 'stamps' || g.petition).map(([k, t]) => `<li class="${done[k] ? 'done' : ''}">[${done[k] ? 'x' : ' '}] ${t}</li>`).join('');
     const panic = g.bostal >= 4;
-    $('mood').textContent = `Conduta Bostal: ${g.bostal} · IA em modo ${panic ? 'DESESPERO DE RH' : 'cortesia corporativa'}`;
+    $('mood').textContent = `Conduta Bostal: ${g.bostal} · IA em modo ${panic ? 'DESESPERO DE RH' : 'cortesia corporativa'}${office.debt ? ` · Dívida: R$ ${office.debt},00` : ''}`;
   }
 
   // ---------- narrador ----------
@@ -80,6 +81,9 @@
     if (before < 4 && g.bostal >= 4) say('Atenção: o RH foi acionado. Eu NÃO sou pago para isso. Aliás, eu não sou pago.', 'IA', { now: true });
     drawTasks();
   }
+
+  const office = Office.create({ scene, level, portals, player, g, say, once, bostal, burst, flash, done,
+    shake: (v) => shake(v), drawTasks: () => drawTasks(), openDoor: (d) => setDoor(d, true) });
 
   // ---------- efeitos ----------
   function burst(pos, color, n = 18) {
@@ -165,7 +169,10 @@
   function target() {
     const p = player.pos;
     const near = (v, d = 2.2) => Math.hypot(p.x - v.x, p.z - v.z) < d && Math.abs(p.y - v.y) < 1.8;
+    const counter = office.target();
+    if (g.held?.id === 'stamp' && counter) return counter;
     if (g.held) return { text: `soltar ${g.held.name}`, run: drop };
+    if (counter) return counter;
     if (!level.cellDoor.open && near({ x: 0, y: 0, z: 0 })) return { text: `chutar a porta emperrada (${g.kicks}/3)`, run: kick };
     if (!g.signed && near(level.consent)) return { text: 'ver o termo', run: openTerm };
     if (!g.gun && near(level.gun.position)) return { text: 'pegar a Arma de Portais', run: takeGun };
@@ -245,6 +252,7 @@
     }
     g.held = it; it.held = true;
     if (it.id === 'cube') once('cube', 'Esse é o Cubo de Companhia. Ele não fala, não vota e mesmo assim tem mais benefícios que você.');
+    else if (it.id === 'stamp') once('stamp', 'O Carimbo do Chefe. Quem carimba a si mesmo tem advogado ou não tem vergonha. Vá até um guichê.');
     else once('ext', 'Isso é propriedade do RH. Roubo? Não. "Realocação informal de ativos".');
   }
   function drop() {
@@ -285,7 +293,8 @@
     g.petition = true; done.petition = true; drawTasks(); Sfx.play.ok();
     level.eye.material.color.setHex(0xff3030);
     say('Abaixo-assinado recebido. Arquivado com carinho no incinerador.', 'NÚCLEO', { now: true });
-    say('Teste concluído. Passe pela porta antes que o estagiário da limpeza passe pano.');
+    say('Recusado: faltam três carimbos. Dirija-se à Repartição Pública. Ela fecha em cinco minutos desde 1988.', 'NÚCLEO');
+    drawTasks();
     setDoor(level.exitDoor, true);
   }
 
@@ -371,7 +380,7 @@
     const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
     const side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
     const len = Math.max(1, Math.hypot(fwd, side));
-    const speed = keys.ShiftLeft || keys.ShiftRight ? 6 : 4;
+    const speed = (keys.ShiftLeft || keys.ShiftRight ? 6 : 4) * (g.slow > 0 ? 0.55 : 1);
     const wx = (-Math.sin(g.yaw) * fwd + Math.cos(g.yaw) * side) / len * speed;
     const wz = (-Math.cos(g.yaw) * fwd - Math.sin(g.yaw) * side) / len * speed;
     const moving = fwd || side;
@@ -406,6 +415,7 @@
   function updateStory(dt) {
     const p = player.pos;
     leg.update(dt);
+    office.update(dt);
     if (leg.active) {
       // Vira o jogador para a porta enquanto chuta.
       const k = 1 - Math.exp(-12 * dt);
@@ -446,7 +456,7 @@
     level.core.lookAt(p.x, 1.6, p.z);
     for (const f of level.flames) { f.scale.y = 0.8 + Math.random() * 0.5; f.position.y = 0.55 * f.scale.y; }
     level.dog.lookAt(p.x, 0, p.z);
-    if (!g.outside && p.z < -44.6) {
+    if (!g.outside && p.z < -68.6) {
       g.outside = true; flash('#27a7ff', 1); Sfx.play.warp(); portals.clear(); scene.background.setHex(0x3a0f08);
       say('Bem-vindo ao mundo exterior. Continua em chamas, como você deixou.', 'IA', { now: true });
     }
@@ -454,7 +464,7 @@
       g.bark = (g.bark || 1) - dt;
       if (g.bark <= 0) { Sfx.play.bark(); g.bark = 2 + Math.random() * 2; }
       if (Math.random() < 0.15) Sfx.play.crackle();
-      if (p.z < -59.5) finish();
+      if (p.z < -83.5) finish();
     }
   }
 
@@ -463,7 +473,7 @@
     document.exitPointerLock?.();
     const how = g.solution === 'cube' ? 'o jeito certo (que chato)' : 'o jeito Bostal (extintor)';
     const queue = g.queueDone ? 'esperou a fila' : 'furou a fila';
-    $('end-text').textContent = `TESTE CONCLUÍDO (NÃO). Você resolveu o teste d${how}, ${queue}, ${done.milk ? 'pegou o leite' : 'esqueceu o leite'} e ${done.cube ? 'poupou o cubo' : 'incendiou o cubo'}. Conduta Bostal: ${g.bostal}.`;
+    $('end-text').textContent = `TESTE CONCLUÍDO (NÃO). Você resolveu o teste d${how}, ${queue}, ${done.milk ? 'pegou o leite' : 'esqueceu o leite'}, ${done.cube ? 'poupou o cubo' : 'incendiou o cubo'}, carimbou ${office.stolen ? 'por conta própria' : 'pelas vias oficiais'} e saiu devendo R$ ${office.debt},00. Conduta Bostal: ${g.bostal}.`;
     $('end').hidden = false; $('hud').hidden = true;
     speech.queue.length = 0;
     const whisper = 'Lembre-se: o bolo é mentira. O vale-refeição também.';
@@ -645,5 +655,5 @@
   requestAnimationFrame(frame);
 
   // Ganchos usados pelo teste automatizado.
-  window.__bostal = { g, player, level, portals, shoot, use, update, draw, keys, target };
+  window.__bostal = { office, g, player, level, portals, shoot, use, update, draw, keys, target };
 })();

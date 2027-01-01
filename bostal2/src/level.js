@@ -176,23 +176,46 @@ const Level = (() => {
     L.panelTexts = ['ATENDENDO: B-003'];
     L.queuePanel = sign(scene, L.panelTexts, 0, 3.6, -36.9, 2.6, 0.7, 0, { bg: '#111', fg: '#ff5a36' });
 
-    // 5. Subúrbio em chamas
-    box(-4.5, -0.5, -64, 4.5, 0, -44, 'dark');
-    box(-4.5, 0, -64, -4, 5, -44.25, 'brick'); box(4, 0, -64, 4.5, 5, -44.25, 'brick');
-    box(-4.5, 0, -64.5, 4.5, 5, -64, 'brick');
+    // 5. Repartição Pública
+    room(-68, -44, 9, 6, 'white');
+    box(-9.5, 0, -44.25, -5.5, 6, -43.75); box(5.5, 0, -44.25, 9.5, 6, -43.75); box(-5.5, 5, -44.25, 5.5, 6, -43.75);
+    L.officeDoor = doorWall(-68, 9, 6, 'white');
+    lamp(0, 5.4, -50, 0xfff2cc, 0.45, 20); lamp(0, 5.4, -62, 0xfff2cc, 0.45, 20);
+    box(5, 0, -60, 9, 3, -52, 'dark');     // mezanino do guichê B
+    box(6, 0, -68, 9, 4, -64, 'dark');     // armário do chefe
+    box(-9, 0, -60.1, -4, 2.4, -59.9, 'glass'); // baia do guichê C
+    box(-4.1, 0, -68, -3.9, 2.4, -60.1, 'glass');
+    box(7.6, 0, -48, 9, 1.3, -46, 'dark');
+    sign(scene, ['IMPRESSORA', 'DE BOLETOS'], 7.58, 0.75, -47, 1.7, 0.9, -Math.PI / 2, { bg: '#ffd400' });
+    const clerk = (shirt, x, y, z, ry) => { const p = person(shirt); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p); };
+    box(-7.4, 0, -50.8, -6.8, 1.1, -49.2, 'dark'); clerk(0x7c5c9c, -8.2, 0, -50, Math.PI / 2);
+    sign(scene, ['GUICHÊ A', 'Protocolo'], -8.98, 2.7, -50, 2.2, 1.1, Math.PI / 2);
+    box(7, 3, -57, 7.6, 4.1, -55.4, 'dark'); clerk(0x3f7a52, 8.3, 3, -56.2, -Math.PI / 2);
+    sign(scene, ['GUICHÊ B', 'Carimbo'], 8.98, 5.3, -56.2, 2.2, 1.1, -Math.PI / 2);
+    box(-7.4, 0, -65.8, -5.8, 1.1, -65.2, 'dark'); clerk(0x8a6a2a, -6.6, 0, -66.6, 0);
+    sign(scene, ['GUICHÊ C', 'Autenticação'], -6.6, 2.9, -67.73, 2.4, 1.1);
+    sign(scene, ['CARIMBO DO CHEFE', 'Não toque. Nem ele toca.'], 7.5, 3.2, -63.98, 2.8, 0.9, 0, { bg: '#c22', fg: '#fff' });
+    sign(scene, ['REPARTIÇÃO', 'Volte amanhã'], 0, 4.4, -67.73, 3.6, 1.5, 0, { bg: '#0d3b78', fg: '#bfe6ff' });
+    L.counters = { A: new T.Vector3(-6.2, 0, -50), B: new T.Vector3(6.4, 3, -56.2), C: new T.Vector3(-6.6, 0, -64.4) };
+    L.printer = new T.Vector3(7.4, 1.8, -47);
+
+    // 6. Subúrbio em chamas
+    box(-4.5, -0.5, -88, 4.5, 0, -68, 'dark');
+    box(-4.5, 0, -88, -4, 5, -68.25, 'brick'); box(4, 0, -88, 4.5, 5, -68.25, 'brick');
+    box(-4.5, 0, -88.5, 4.5, 5, -88, 'brick');
     const flameGeo = new T.ConeGeometry(0.35, 1.1, 7);
     for (let i = 0; i < 26; i++) {
       const side = i % 2 ? 1 : -1;
-      const f = mesh(flameGeo, new T.MeshBasicMaterial({ color: i % 3 ? 0xff7a18 : 0xffc21a }), side * (2.7 + Math.random() * 1.1), 0.5, -46 - Math.random() * 17, scene);
+      const f = mesh(flameGeo, new T.MeshBasicMaterial({ color: i % 3 ? 0xff7a18 : 0xffc21a }), side * (2.7 + Math.random() * 1.1), 0.5, -70 - Math.random() * 17, scene);
       L.flames.push(f);
     }
     for (let i = 0; i < 6; i++) {
-      const side = i % 2 ? 1 : -1, z = -48 - i * 2.6;
+      const side = i % 2 ? 1 : -1, z = -72 - i * 2.6;
       mesh(new T.PlaneGeometry(1.2, 1), new T.MeshBasicMaterial({ color: 0xffa640 }), side * 3.98, 2.6, z, scene).rotation.y = -side * Math.PI / 2;
     }
-    lamp(0, 3, -50, 0xff6a10, 0.9, 14); lamp(0, 3, -60, 0xff3a10, 0.9, 14);
-    sign(scene, ['TESTE CONCLUÍDO', '(NÃO)'], 0, 2.7, -63.9, 4.4, 2, 0, { size: 60 });
-    const dog = L.dog = new T.Group(); dog.position.set(1.2, 0, -57); scene.add(dog);
+    lamp(0, 3, -74, 0xff6a10, 0.9, 14); lamp(0, 3, -84, 0xff3a10, 0.9, 14);
+    sign(scene, ['TESTE CONCLUÍDO', '(NÃO)'], 0, 2.7, -87.9, 4.4, 2, 0, { size: 60 });
+    const dog = L.dog = new T.Group(); dog.position.set(1.2, 0, -81); scene.add(dog);
     const fur = mat(0x9a6a34);
     mesh(new T.BoxGeometry(0.4, 0.35, 0.8), fur, 0, 0.5, 0, dog);
     mesh(new T.BoxGeometry(0.34, 0.32, 0.34), fur, 0, 0.8, 0.5, dog);
@@ -206,6 +229,7 @@ const Level = (() => {
       item('cube', 'Cubo de Companhia', makeCube(), -6.5, 4, -27.5, 0.35, 0.7, scene),
       item('extinguisher', 'extintor do RH', makeExtinguisher(), 6.8, 3, -28.5, 0.2, 0.7, scene),
       item('milk', 'leite', makeMilk(), -5, 4, -24.5, 0.15, 0.4, scene),
+      item('stamp', 'Carimbo do Chefe', makeStamp(), 7.5, 4, -65.5, 0.18, 0.45, scene),
     ];
     return L;
   }
@@ -241,6 +265,14 @@ const Level = (() => {
     const g = new T.Group();
     mesh(new T.BoxGeometry(0.24, 0.34, 0.24), new T.MeshLambertMaterial({ map: label(['LEITE', '(vencido)'], { w: 128, h: 180, bg: '#fff', fg: '#1559b0', size: 26 }) }), 0, 0.17, 0, g);
     mesh(new T.ConeGeometry(0.17, 0.12, 4), mat(0x1559b0), 0, 0.4, 0, g).rotation.y = Math.PI / 4;
+    return g;
+  }
+
+  function makeStamp() {
+    const g = new T.Group();
+    mesh(new T.BoxGeometry(0.34, 0.1, 0.24), mat(0x8a1414), 0, 0.05, 0, g);
+    mesh(new T.CylinderGeometry(0.06, 0.09, 0.24, 10), mat(0x6b4423), 0, 0.22, 0, g);
+    mesh(new T.SphereGeometry(0.1, 12, 10), mat(0x6b4423), 0, 0.38, 0, g);
     return g;
   }
 
