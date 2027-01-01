@@ -29,6 +29,9 @@
   handGun.traverse((o) => { if (o.material) { o.material.depthTest = false; o.renderOrder = 10; } });
   camera.add(handGun);
 
+  const leg = Kick.create();
+  const legCam = new T.PerspectiveCamera(75, 1, 0.05, 10);
+
   const player = { pos: new T.Vector3(0, 0, 6), vel: new T.Vector3(), hw: 0.3, h: 1.7, ground: true };
   const keys = {};
   const stick = { x: 0, y: 0 };
@@ -177,7 +180,12 @@
   }
 
   function kick() {
+    if (leg.start(kickHit)) Sfx.play.swoosh();
+  }
+  function kickHit() {
     g.kicks++;
+    g.jolt = 1;
+    flash('#fff', 0.18);
     Sfx.play.kick(); shake(0.18); burst(new T.Vector3(0, 1, 0.2), 0x999999, 10);
     if (g.kicks < 3) { say(g.kicks === 1 ? 'A porta foi feita pelo menor preço da licitação.' : 'Mais um. A violência é o único protocolo homologado.', 'IA', { now: true }); return; }
     level.cellDoor.open = true; level.cellDoor.on = false;
@@ -372,10 +380,29 @@
 
   function updateStory(dt) {
     const p = player.pos;
+    leg.update(dt);
+    if (leg.active) {
+      // Vira o jogador para a porta enquanto chuta.
+      const k = 1 - Math.exp(-12 * dt);
+      g.yaw -= Math.atan2(Math.sin(g.yaw), Math.cos(g.yaw)) * k;
+      g.pitch -= g.pitch * k;
+      // E dá um passo à frente para o pé alcançar.
+      if (!level.cellDoor.open) {
+        player.pos.x -= player.pos.x * k * 0.6;
+        if (player.pos.z > 1.05) player.pos.z += (1.05 - player.pos.z) * k;
+      }
+    }
+    // Cada chute sacode a porta e deixa ela um pouco mais torta.
+    if (!level.cellDoor.open) {
+      g.jolt = Math.max(0, (g.jolt || 0) - dt * 3);
+      const m = level.cellDoor.mesh, wobble = Math.sin(g.jolt * 30) * g.jolt;
+      m.rotation.set(-g.kicks * 0.012 - wobble * 0.04, 0, g.kicks * 0.022 + wobble * 0.025);
+      m.position.z = -g.jolt * 0.07;
+    }
     if (g.fallen !== undefined && g.fallen < 1) {
       g.fallen = Math.min(1, g.fallen + dt * 2.5);
       const m = level.cellDoor.mesh, t = g.fallen * g.fallen;
-      m.rotation.x = -t * Math.PI / 2;
+      m.rotation.set(-t * Math.PI / 2, 0, (1 - t) * 0.044);
       m.position.set(0, 1.5 * (1 - t) + 0.12, -t * 1.5);
     }
     for (const d of g.doors) {
@@ -441,7 +468,7 @@
 
   function draw(dt) {
     camera.position.copy(eye());
-    camera.rotation.set(g.pitch, g.yaw, 0);
+    camera.rotation.set(g.pitch + leg.lean, g.yaw, 0);
     if (g.shake > 0) {
       g.shake = Math.max(0, g.shake - dt);
       camera.position.x += (Math.random() - 0.5) * g.shake * 0.4;
@@ -456,6 +483,13 @@
     portals.renderViews(camera, g.time, dt);
     handGun.visible = gunShown;
     renderer.render(scene, camera);
+    if (leg.active) {
+      if (legCam.aspect !== camera.aspect) { legCam.aspect = camera.aspect; legCam.updateProjectionMatrix(); }
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.render(leg.scene, legCam);
+      renderer.autoClear = true;
+    }
   }
 
   let last = performance.now();

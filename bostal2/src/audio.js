@@ -40,6 +40,7 @@ const Sfx = (() => {
     orange: () => tone(600, 150, 0.22, 'sawtooth', 0.18),
     fail: () => tone(120, 70, 0.18, 'square', 0.2),
     warp: () => { tone(200, 900, 0.2, 'sine', 0.25); noise(0.25, 1800, 0.15, 'bandpass'); },
+    swoosh: () => noise(0.22, 900, 0.2, 'bandpass'),
     kick: () => { tone(150, 40, 0.22, 'triangle', 0.6); noise(0.15, 500, 0.5); },
     pssh: () => noise(0.9, 3500, 0.25, 'highpass'),
     clang: () => { noise(0.4, 2500, 0.4, 'bandpass'); tone(300, 80, 0.5, 'square', 0.2); },
