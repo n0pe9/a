@@ -22,14 +22,14 @@
 
   const level = Level.build(scene);
   const portals = Portals.create(scene, renderer);
-  const handGun = Level.makeGun();
+  const handGun = Level.makeGun(true);
   handGun.position.set(0.22, -0.18, -0.45);
   handGun.scale.setScalar(0.55);
   handGun.visible = false;
-  handGun.traverse((o) => { if (o.material) { o.material.depthTest = false; o.renderOrder = 10; } });
-  camera.add(handGun);
 
+  // Arma e perna ficam numa cena própria, desenhada por cima do cenário.
   const leg = Kick.create();
+  leg.scene.add(handGun);
   const legCam = new T.PerspectiveCamera(75, 1, 0.05, 10);
 
   const player = { pos: new T.Vector3(0, 0, 6), vel: new T.Vector3(), hw: 0.3, h: 1.7, ground: true };
@@ -76,8 +76,8 @@
     span.append(name, next.text);
     $('sub').replaceChildren(span);
     speech.left = 1.6 + next.text.length * 0.062;
+    // A voz do narrador é só da IA; os outros falam por legenda.
     if (next.who === 'IA') Sfx.speak(next.text, { panic: g.bostal >= 4, whisper: next.opts.whisper });
-    if (next.who === 'VALDIR') Sfx.speak(next.text, { valdir: 1 + temper.tier() });
     next.opts.then?.();
   }
 
@@ -770,12 +770,9 @@
     const fov = 75 + g.fovKick;
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
     handGun.position.z += (-0.45 - handGun.position.z) * Math.min(1, dt * 12);
-    const gunShown = handGun.visible;
-    handGun.visible = false;
     portals.renderViews(camera, g.time, dt);
-    handGun.visible = gunShown;
     renderer.render(scene, camera);
-    if (leg.active) {
+    if (leg.active || handGun.visible) {
       if (legCam.aspect !== camera.aspect) { legCam.aspect = camera.aspect; legCam.updateProjectionMatrix(); }
       renderer.autoClear = false;
       renderer.clearDepth();

@@ -34,7 +34,7 @@ Vai de 0 a 100. A partir de 80 é surto: o chute quebra vidro e derruba móveis,
 Sobe com recusas, boletos, topadas e respostas explosivas. Desce respirando, fazendo carinho no gato ou respondendo com calma.
 
 ## Arquivos
-`src/story.js` textos · `src/temper.js` pavio e conversas · `src/rooms.js` salas novas · `src/trials.js` testes 2 a 4 e final ·
+`src/story.js` textos · `src/temper.js` pavio e conversas · `src/models.js` personagens e objetos · `src/rooms.js` salas novas · `src/trials.js` testes 2 a 4 e final ·
 `src/chapter.js` base do capítulo 1 · `src/chapter-a.js` fases 1 a 4 · `src/chapter-b.js` fases 5 a 8 ·
 `src/level.js` cenário base · `src/portals.js` portais · `src/office.js` repartição · `src/kick.js` chute · `src/audio.js` som e voz · `src/game.js` laço, física e salvamento.
 `lib/three.min.js` é o Three.js 0.149 (licença MIT em `lib/LICENSE`).

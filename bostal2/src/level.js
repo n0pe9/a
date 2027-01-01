@@ -59,19 +59,7 @@ const Level = (() => {
     return m;
   }
 
-  function person(shirt, pants = 0x23262b) {
-    const g = new T.Group();
-    const shade = mesh(new T.CircleGeometry(0.42, 18), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.28, depthWrite: false }), 0, 0.015, 0, g);
-    shade.rotation.x = -Math.PI / 2;
-    mesh(new T.BoxGeometry(0.5, 0.7, 0.3), mat(shirt), 0, 1.05, 0, g);
-    mesh(new T.SphereGeometry(0.22, 12, 10), mat(0xd9a077), 0, 1.62, 0, g);
-    for (const s of [-1, 1]) {
-      mesh(new T.BoxGeometry(0.18, 0.7, 0.2), mat(pants), s * 0.13, 0.35, 0, g);
-      mesh(new T.BoxGeometry(0.13, 0.65, 0.15), mat(shirt), s * 0.34, 1.05, 0, g);
-      mesh(new T.BoxGeometry(0.07, 0.03, 0.02), mat(0x111111), s * 0.08, 1.66, 0.21, g);
-    }
-    return g;
-  }
+  const { person } = Models;
 
   function build(scene) {
     const solids = [];
@@ -161,7 +149,7 @@ const Level = (() => {
     mesh(new T.BoxGeometry(2, 0.04, 2), mat(0x1a0a05, { emissive: 0x802000 }), -6, 0.02, -13, scene);
     sign(scene, ['INCINERADOR', 'NÃO É LIXEIRA DE CUBO'], -7.98, 2.2, -13, 2.6, 1.1, Math.PI / 2, { bg: '#ff7a00' });
 
-    L.npc = person(0x7a6a4a); L.npc.position.set(3, 0, -17); scene.add(L.npc);
+    L.npc = person(0x7a6a4a, undefined, { style: 'bald', glasses: true, tie: 0x8a2430 }); L.npc.position.set(3, 0, -17); scene.add(L.npc);
     const folder = mesh(new T.BoxGeometry(0.3, 0.4, 0.05), mat(0x2f6b3a), 0, 1.0, 0.25, L.npc); folder.rotation.x = -0.3;
 
     section(-36, () => {
@@ -180,8 +168,7 @@ const Level = (() => {
     }
     box(-2.6, 0, -41.4, -1.2, 1.1, -40.6, 'dark');
     L.core = new T.Group(); L.core.position.set(-1.9, 2.3, -42.2); scene.add(L.core);
-    mesh(new T.SphereGeometry(0.75, 24, 18), mat(0xb9bec4), 0, 0, 0, L.core);
-    mesh(new T.SphereGeometry(0.34, 18, 14), mat(0x111111), 0, 0, 0.55, L.core);
+    Models.core(L.core);
     L.eye = mesh(new T.SphereGeometry(0.14, 14, 10), new T.MeshBasicMaterial({ color: 0x35c7ff }), 0, 0, 0.85, L.core);
     sign(scene, ['NÚCLEO CENTRAL', 'Guichê 1 de 47 (46 no almoço)'], -1.9, 3.8, -43.73, 3.2, 1);
     L.ticket = new T.Vector3(3.2, 1, -67.8);
@@ -231,16 +218,7 @@ const Level = (() => {
     }
     lamp(0, 3, -74, 0xff6a10, 0.9, 14); lamp(0, 3, -84, 0xff3a10, 0.9, 14);
     sign(scene, ['TESTE CONCLUÍDO', '(NÃO)'], 0, 2.7, -87.9, 4.4, 2, 0, { size: 60 });
-    const dog = L.dog = new T.Group(); dog.position.set(1.2, 0, -81); scene.add(dog);
-    const fur = mat(0x9a6a34);
-    mesh(new T.BoxGeometry(0.4, 0.35, 0.8), fur, 0, 0.5, 0, dog);
-    mesh(new T.BoxGeometry(0.34, 0.32, 0.34), fur, 0, 0.8, 0.5, dog);
-    mesh(new T.BoxGeometry(0.16, 0.14, 0.18), mat(0x3a2712), 0, 0.74, 0.75, dog);
-    for (const x of [-0.13, 0.13]) {
-      for (const z of [-0.3, 0.3]) mesh(new T.BoxGeometry(0.1, 0.34, 0.1), fur, x, 0.17, z, dog);
-      mesh(new T.BoxGeometry(0.08, 0.18, 0.06), mat(0x3a2712), x, 1.02, 0.45, dog);
-    }
-
+    L.dog = Models.dog(); L.dog.position.set(1.2, 0, -81); scene.add(L.dog);
     });
 
     L.extraItems = [];
@@ -274,16 +252,15 @@ const Level = (() => {
     });
     const g = new T.Group();
     mesh(new T.BoxGeometry(0.7, 0.7, 0.7), new T.MeshLambertMaterial({ map: face }), 0, 0.35, 0, g);
+    // Abas entreabertas e cantoneiras amassadas.
+    const b = Models.sculpt();
+    for (const q of [-1, 1]) b.box(0.34, 0.015, 0.7, 0xa87a45, q * 0.19, 0.725, 0, { rz: -q * 0.14 });
+    for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(0.05, 0.69, 0.05, 0x9a6d3c, x * 0.333, 0.35, z * 0.333);
+    b.done(g);
     return g;
   }
 
-  function makeExtinguisher() {
-    const g = new T.Group();
-    mesh(new T.CylinderGeometry(0.18, 0.18, 0.55, 14), mat(0xd21f1f), 0, 0.28, 0, g);
-    mesh(new T.CylinderGeometry(0.07, 0.07, 0.12, 10), mat(0x222222), 0, 0.62, 0, g);
-    mesh(new T.BoxGeometry(0.26, 0.04, 0.05), mat(0x222222), 0.08, 0.69, 0, g);
-    return g;
-  }
+  const makeExtinguisher = () => Models.extinguisher(label(['RH', 'não soprar'], { w: 256, h: 180, size: 60, bg: '#fff', fg: '#a11' }));
 
   function makeMilk() {
     const g = new T.Group();
@@ -292,25 +269,8 @@ const Level = (() => {
     return g;
   }
 
-  function makeStamp() {
-    const g = new T.Group();
-    mesh(new T.BoxGeometry(0.34, 0.1, 0.24), mat(0x8a1414), 0, 0.05, 0, g);
-    mesh(new T.CylinderGeometry(0.06, 0.09, 0.24, 10), mat(0x6b4423), 0, 0.22, 0, g);
-    mesh(new T.SphereGeometry(0.1, 12, 10), mat(0x6b4423), 0, 0.38, 0, g);
-    return g;
-  }
-
-  // Arma de portais remendada com fita isolante.
-  function makeGun() {
-    const g = new T.Group();
-    mesh(new T.BoxGeometry(0.18, 0.18, 0.5), mat(0xd7dad8), 0, 0, 0, g);
-    mesh(new T.CylinderGeometry(0.06, 0.08, 0.22, 12), mat(0x33383d), 0, 0, -0.34, g).rotation.x = Math.PI / 2;
-    for (const z of [-0.08, 0.1]) mesh(new T.BoxGeometry(0.19, 0.19, 0.06), mat(0x111111), 0, 0, z, g);
-    mesh(new T.BoxGeometry(0.08, 0.2, 0.1), mat(0x33383d), 0, -0.15, 0.14, g);
-    mesh(new T.PlaneGeometry(0.28, 0.1), new T.MeshBasicMaterial({ map: label(['NÃO APONTAR', 'PARA O GATO'], { w: 280, h: 100, size: 30 }) }), -0.092, 0.01, 0, g).rotation.y = -Math.PI / 2;
-    g.tip = mesh(new T.SphereGeometry(0.035, 10, 8), new T.MeshBasicMaterial({ color: 0x27a7ff }), 0, 0, -0.47, g);
-    return g;
-  }
+  const makeStamp = Models.stamp;
+  const makeGun = (hand) => Models.gun(label(['NÃO APONTAR', 'PARA O GATO'], { w: 280, h: 100, size: 30 }), hand);
 
   return { build, makeGun, label };
 })();

@@ -58,7 +58,7 @@ const Rooms = (() => {
     for (const [x, z, ry, c] of [[-2.5, -57, 1, 0x556677], [-2.5, -59, 1, 0x775544], [2.5, -57, -1, 0x446655], [2.5, -59, -1, 0x665577]]) {
       const p = person(c); p.position.set(x, -0.25, z); p.rotation.y = ry * Math.PI / 2; p.rotation.z = ry * 0.06; scene.add(p);
     }
-    L.speaker = person(0x1e3f8a); L.speaker.position.set(4, 0, -63.5); scene.add(L.speaker);
+    L.speaker = person(0x1e3f8a, undefined, { style: 'short', tie: 0xffd400 }); L.speaker.position.set(4, 0, -63.5); scene.add(L.speaker);
     sign(scene, ['SLIDE 1 DE 412', 'Agenda da agenda'], 4, 3.2, -65.7, 3.2, 1.8, 0, { bg: '#fff', fg: '#123f7a' });
     L.projector = mesh(new T.BoxGeometry(0.5, 0.4, 0.5), mat(0x2b2f35), -6.75, 1.4, -54, scene);
     mesh(new T.SphereGeometry(0.1, 12, 10), glow(0xff3030), -6.5, 1.4, -54, scene);
@@ -136,20 +136,7 @@ const Rooms = (() => {
       const m = mesh(new T.PlaneGeometry(0.5, 0.33), new T.MeshBasicMaterial({ map: env, side: T.DoubleSide }), data.at[0], data.at[1] + 0.35, data.at[2], scene);
       return { data, mesh: m, pos: new T.Vector3(...data.at), got: false };
     });
-    L.cat = makeCat(mesh, mat); scene.add(L.cat);
-  }
-
-  function makeCat(mesh, mat) {
-    const c = new T.Group(), fur = mat(0x2b2b30), eye = new T.MeshBasicMaterial({ color: 0xd9ff5a });
-    mesh(new T.BoxGeometry(0.26, 0.3, 0.34), fur, 0, 0.17, 0, c);
-    mesh(new T.BoxGeometry(0.24, 0.21, 0.2), fur, 0, 0.42, 0.14, c);
-    for (const s of [-1, 1]) {
-      mesh(new T.ConeGeometry(0.055, 0.12, 4), fur, s * 0.075, 0.57, 0.13, c);
-      mesh(new T.BoxGeometry(0.04, 0.04, 0.01), eye, s * 0.055, 0.44, 0.245, c);
-      mesh(new T.BoxGeometry(0.07, 0.1, 0.08), mat(0xe8e8e8), s * 0.07, 0.05, 0.18, c);
-    }
-    c.tail = mesh(new T.BoxGeometry(0.05, 0.4, 0.05), fur, 0.1, 0.34, -0.2, c);
-    return c;
+    L.cat = Models.cat(); scene.add(L.cat);
   }
 
   return { build };

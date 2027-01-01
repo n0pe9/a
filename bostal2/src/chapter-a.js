@@ -91,7 +91,7 @@
       const mark = k.mesh(new T.RingGeometry(0.7, 0.85, 30), k.glow(0xffd400), -4, 0.02, 15); mark.rotation.x = -Math.PI / 2;
       R.server = k.slab(7.4, 0, 15, 9, 3, 18, 'dark');
       k.sign(['SERVIDOR DE NOTAS FISCAIS', 'Não chutar. É sério.'], 7.38, 2, 16.5, 2.6, 0.9, -Math.PI / 2, { bg: '#123f7a', fg: '#fff' });
-      R.auditor = k.actor(k.person(0x4a4f57), 2, 0, 8);
+      R.auditor = k.actor(k.person(0x4a4f57, undefined, { style: 'bald', glasses: true, tie: 0x222222 }), 2, 0, 8);
       R.block = { min: new T.Vector3(), max: new T.Vector3(), on: true, ghost: true }; k.solids.push(R.block);
     },
     logic(c, R) {
@@ -141,11 +141,7 @@
       wall(-10, -2, 7); wall(2, 7, 7); wall(-6, 6, 13.5); wall(-10, -4, 20); wall(0.5, 10, 20); wall(-5, 5, 26);
       k.slab(6.5, 0, 14.5, 10, 3, 19.85, 'dark');
       const bot = (x, d, phase, spin) => {
-        const m = new T.Group();
-        k.raw(new T.CylinderGeometry(0.32, 0.45, 1, 14), k.mat(0xe9e6dc), 0, 0.5, 0, m);
-        k.raw(new T.SphereGeometry(0.34, 16, 12), k.mat(0xff9a3c), 0, 1.35, 0, m);
-        k.raw(new T.TorusGeometry(0.36, 0.05, 8, 20, Math.PI), k.mat(0x222222), 0, 1.38, 0, m);
-        k.raw(new T.BoxGeometry(0.34, 0.1, 0.06), k.glow(0x112233), 0, 1.38, 0.31, m);
+        const m = Models.bot();
         const cone = new T.Mesh(new T.CircleGeometry(8, 20, Math.PI / 2 - 0.42, 0.84), k.glow(0xff5a36, { transparent: true, opacity: 0.2, side: T.DoubleSide, depthWrite: false }));
         // O setor nasce apontando para +y; deitado, aponta para a frente (+z) do robô.
         cone.rotation.x = Math.PI / 2; cone.position.y = 0.04; m.add(cone);

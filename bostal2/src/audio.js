@@ -60,14 +60,13 @@ const Sfx = (() => {
     crackle: () => noise(0.05, 3000, 0.12, 'highpass'),
   };
 
-  function speak(text, { panic = false, whisper = false, valdir = 0 } = {}) {
+  function speak(text, { panic = false, whisper = false } = {}) {
     if (!state.voice || state.muted || !window.speechSynthesis) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'pt-BR';
     u.rate = panic ? 1.3 : whisper ? 0.8 : 1.02;
     u.pitch = panic ? 1.5 : whisper ? 0.6 : 0.9;
-    if (valdir) { u.pitch = 0.35; u.rate = valdir === 3 ? 1.35 : 0.95; }
     u.volume = whisper ? 0.5 : 1;
     speechSynthesis.speak(u);
   }

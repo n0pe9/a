@@ -18,11 +18,11 @@
       k.slab(-14, 0, 9.9, -9, 2.6, 10.1, 'glass'); k.slab(-9.1, 0, 10.1, -8.9, 2.6, 15.9, 'glass'); k.slab(-14, 0, 15.9, -9, 2.6, 16.1, 'glass');
       const P = (model, name, want, asks, thanks, x, y, d, ry) => ({ m: k.actor(model, x, y, d, ry), name, want, asks, thanks, done: false, pos: new T.Vector3(x, y, k.at(d)) });
       R.people = [
-        P(k.person(0x7a6a4a), 'CONTRIBUINTE', 'refund', 'Espero uma coisa do governo desde 1997. É fina, é oficial e provavelmente é pouco.', 'Minha restituição! Trinta e sete centavos! Vou declarar!', -5.5, 0, 17, 0),
-        P(k.person(0x6b4c8a), 'SENHORA DA FILA', 'mixer', 'O meu faz barulho e vitamina. Comprei no Plano Real. Era presente para mim mesma.', 'Meu liquidificador! Ele ainda está ansioso. Igualzinho a mim.', 11.8, 4, 8, -Math.PI / 2),
-        P(k.person(0x1e3f8a), 'PALESTRANTE', 'remote', 'Caí de uma reunião e vim parar aqui. Preciso daquilo que passa o slide. O botão de voltar nem precisa funcionar.', 'O passador! Agora posso falar para SEMPRE!', -11.8, 5, 21.5, Math.PI / 2),
-        P(k.person(0xb0506a), 'MOÇA DO RH', 'badge', 'Sem aquilo com a minha foto feia, a catraca acha que eu não existo. Trabalho aqui há nove anos sem existir.', 'Meu crachá! Eu existo! Que pena!', 5.5, 0, 19, 0),
-        P(k.person(0x5b4630), 'TIO DO CAFÉ', 'filter', 'Aquele café todo lá em cima? Saiu com pó. Sem a peça de pano, filho, eu só faço lama.', 'O coador! Trinta anos servindo terra. Me desculpa, mundo.', 11, 7, 31, 0)];
+        P(k.person(0x7a6a4a, undefined, { style: 'bald', glasses: true, tie: 0x8a2430 }), 'CONTRIBUINTE', 'refund', 'Espero uma coisa do governo desde 1997. É fina, é oficial e provavelmente é pouco.', 'Minha restituição! Trinta e sete centavos! Vou declarar!', -5.5, 0, 17, 0),
+        P(k.person(0x6b4c8a, 0x4a3a55, { style: 'bun', hair: 0xb8b4ae, glasses: true, tie: null }), 'SENHORA DA FILA', 'mixer', 'O meu faz barulho e vitamina. Comprei no Plano Real. Era presente para mim mesma.', 'Meu liquidificador! Ele ainda está ansioso. Igualzinho a mim.', 11.8, 4, 8, -Math.PI / 2),
+        P(k.person(0x1e3f8a, undefined, { style: 'short', tie: 0xffd400 }), 'PALESTRANTE', 'remote', 'Caí de uma reunião e vim parar aqui. Preciso daquilo que passa o slide. O botão de voltar nem precisa funcionar.', 'O passador! Agora posso falar para SEMPRE!', -11.8, 5, 21.5, Math.PI / 2),
+        P(k.person(0xb0506a, undefined, { style: 'long', hair: 0x2a1c14, tie: null }), 'MOÇA DO RH', 'badge', 'Sem aquilo com a minha foto feia, a catraca acha que eu não existo. Trabalho aqui há nove anos sem existir.', 'Meu crachá! Eu existo! Que pena!', 5.5, 0, 19, 0),
+        P(k.person(0x5b4630, undefined, { style: 'short', hair: 0x8d8a86, moustache: true, apron: 0xe9e6dc, tie: null }), 'TIO DO CAFÉ', 'filter', 'Aquele café todo lá em cima? Saiu com pó. Sem a peça de pano, filho, eu só faço lama.', 'O coador! Trinta anos servindo terra. Me desculpa, mundo.', 11, 7, 31, 0)];
       const W = (id, name, clue, color, x, y, d, text) => k.parcel(id, name, clue, color, x, y, d, text);
       R.parcels = [
         W('refund', 'envelope oficial', 'Carimbo da Receita. Pesa menos que a expectativa.', 0xcfc7a8, 3.6, 5, 29, ['ENVELOPE OFICIAL', 'do governo']),
@@ -30,7 +30,7 @@
         W('remote', 'pacote com um botão', 'Tem dois botões. Um deles está gasto de tanto avançar.', 0x3f5fb0, -11.5, 0, 13, ['DOIS BOTÕES', 'avançar gasto']),
         W('badge', 'envelope com foto', 'Uma foto 3x4. Ninguém merece essa foto.', 0xb0506a, -12, 5, 24.8, ['FOTO 3x4', 'não rir']),
         W('filter', 'pacote de pano', 'Um pano em forma de cone. Cheira a 1994.', 0x6b4a2a, -12, 8, 33, ['PANO EM CONE', 'cheira a 1994'])];
-      R.fence = k.actor(k.person(0x228844, 0x553311), 11, 0, 15.5, -Math.PI / 2);
+      R.fence = k.actor(k.person(0x228844, 0x553311, { style: 'short', skin: 0xb97c52, hair: 0x14100e, moustache: true, tie: null }), 11, 0, 15.5, -Math.PI / 2);
       k.mesh(new T.BoxGeometry(2.4, 0.04, 1.8), k.mat(0x3366cc), 9.3, 0.03, 15.5);
       k.sign(['TIO DO CAMELÔ', 'Compro sem nota'], 13.98, 2.5, 15.5, 2.8, 1, -Math.PI / 2, { bg: '#2a8f4a', fg: '#fff' });
     },
@@ -212,8 +212,7 @@
       const b = R.boss = new T.Group(); b.position.set(0, 5.2, k.at(24)); k.scene.add(b);
       k.raw(new T.BoxGeometry(3.4, 0.25, 1.6), k.mat(0x5a3218), 0, 0, 0.6, b); k.raw(new T.BoxGeometry(3.2, 0.9, 0.15), k.mat(0x6b3d1f), 0, -0.5, 1.2, b);
       k.raw(new T.BoxGeometry(1.5, 2.4, 0.3), k.mat(0x1b1b20), 0, 0.9, -0.9, b); k.raw(new T.CylinderGeometry(0.9, 0.5, 0.5, 16), k.mat(0x333339), 0, -0.7, -0.3, b);
-      const man = k.person(0x30343c); man.scale.setScalar(1.35); man.position.set(0, -0.9, -0.3); b.add(man);
-      k.raw(new T.BoxGeometry(0.09, 0.6, 0.03), k.mat(0xc01818), 0, 1.5, 0.16, man).position.set(0, 1.1, 0.17);
+      const man = k.person(0x30343c, undefined, { style: 'short', hair: 0x14100e, tie: 0xc01818 }); man.scale.setScalar(1.35); man.position.set(0, -0.9, -0.3); b.add(man);
       const plate = new T.Mesh(new T.PlaneGeometry(1.6, 0.4), new T.MeshBasicMaterial({ map: k.label(['GERENTE REGIONAL'], { w: 400, h: 100, size: 44, bg: '#d8b23c' }) })); plate.position.set(0, -0.5, 1.29); b.add(plate);
       R.jet = k.raw(new T.ConeGeometry(0.45, 1.2, 12), k.glow(0xffa030), 0, -1.4, -0.3, b); R.jet.rotation.x = Math.PI;
       // Três tomadas: o jeito Bostal.
