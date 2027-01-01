@@ -61,6 +61,8 @@ const Level = (() => {
 
   function person(shirt, pants = 0x23262b) {
     const g = new T.Group();
+    const shade = mesh(new T.CircleGeometry(0.42, 18), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.28, depthWrite: false }), 0, 0.015, 0, g);
+    shade.rotation.x = -Math.PI / 2;
     mesh(new T.BoxGeometry(0.5, 0.7, 0.3), mat(shirt), 0, 1.05, 0, g);
     mesh(new T.SphereGeometry(0.22, 12, 10), mat(0xd9a077), 0, 1.62, 0, g);
     for (const s of [-1, 1]) {
@@ -73,7 +75,16 @@ const Level = (() => {
 
   function build(scene) {
     const solids = [];
-    const L = { solids, flames: [], queue: [] };
+    const L = { solids, flames: [], queue: [], lamps: [] };
+
+    // Monta uma seção em coordenadas próprias e a empurra para o lugar no eixo z.
+    function section(dz, fn) {
+      const s0 = solids.length, c0 = scene.children.length, l0 = L.lamps.length;
+      fn();
+      for (const s of solids.slice(s0)) { s.min.z += dz; s.max.z += dz; }
+      for (const c of scene.children.slice(c0)) c.position.z += dz;
+      for (const l of L.lamps.slice(l0)) l.pos.z += dz;
+    }
 
     // Cria uma caixa sólida a partir de dois cantos.
     function box(x0, y0, z0, x1, y1, z1, kind = 'white', opts = {}) {
@@ -101,7 +112,9 @@ const Level = (() => {
       box(-half - 0.5, height, z0, half + 0.5, height + 0.5, z1, 'dark');
     }
     const lamp = (x, y, z, color = 0xffffff, i = 0.45, dist = 16) => {
-      const l = new T.PointLight(color, i, dist); l.position.set(x, y, z); scene.add(l);
+      // Só registra: o jogo move poucas luzes reais para as lâmpadas mais próximas.
+      L.lamps.push({ pos: new T.Vector3(x, y, z), color: new T.Color(color), i, dist });
+      if (color !== 0xff6a10 && color !== 0xff3a10) mesh(new T.BoxGeometry(1.6, 0.06, 0.5), new T.MeshBasicMaterial({ color: 0xfffbe8 }), x, y + 0.44, z, scene);
     };
 
     scene.add(new T.HemisphereLight(0xffffff, 0x404048, 0.65));
@@ -151,6 +164,7 @@ const Level = (() => {
     L.npc = person(0x7a6a4a); L.npc.position.set(3, 0, -17); scene.add(L.npc);
     const folder = mesh(new T.BoxGeometry(0.3, 0.4, 0.05), mat(0x2f6b3a), 0, 1.0, 0.25, L.npc); folder.rotation.x = -0.3;
 
+    section(-36, () => {
     // 4. Fila do guichê
     room(-44, -30, 5, 5, 'white');
     L.exitDoor = doorWall(-44, 5, 5, 'white');
@@ -170,7 +184,7 @@ const Level = (() => {
     mesh(new T.SphereGeometry(0.34, 18, 14), mat(0x111111), 0, 0, 0.55, L.core);
     L.eye = mesh(new T.SphereGeometry(0.14, 14, 10), new T.MeshBasicMaterial({ color: 0x35c7ff }), 0, 0, 0.85, L.core);
     sign(scene, ['NÚCLEO CENTRAL', 'Guichê 1 de 47 (46 no almoço)'], -1.9, 3.8, -43.73, 3.2, 1);
-    L.ticket = new T.Vector3(3.2, 1, -31.8);
+    L.ticket = new T.Vector3(3.2, 1, -67.8);
     box(2.9, 0, -32.1, 3.5, 1.2, -31.5, 'dark');
     sign(scene, ['RETIRE SUA SENHA'], 3.2, 0.95, -31.48, 0.6, 0.25);
     L.panelTexts = ['ATENDENDO: B-003'];
@@ -196,9 +210,11 @@ const Level = (() => {
     sign(scene, ['GUICHÊ C', 'Autenticação'], -6.6, 2.9, -67.73, 2.4, 1.1);
     sign(scene, ['CARIMBO DO CHEFE', 'Não toque. Nem ele toca.'], 7.5, 3.2, -63.98, 2.8, 0.9, 0, { bg: '#c22', fg: '#fff' });
     sign(scene, ['REPARTIÇÃO', 'Volte amanhã'], 0, 4.4, -67.73, 3.6, 1.5, 0, { bg: '#0d3b78', fg: '#bfe6ff' });
-    L.counters = { A: new T.Vector3(-6.2, 0, -50), B: new T.Vector3(6.4, 3, -56.2), C: new T.Vector3(-6.6, 0, -64.4) };
-    L.printer = new T.Vector3(7.4, 1.8, -47);
+    L.counters = { A: new T.Vector3(-6.2, 0, -86), B: new T.Vector3(6.4, 3, -92.2), C: new T.Vector3(-6.6, 0, -100.4) };
+    L.printer = new T.Vector3(7.4, 1.8, -83);
+    });
 
+    section(-68, () => {
     // 6. Subúrbio em chamas
     box(-4.5, -0.5, -88, 4.5, 0, -68, 'dark');
     box(-4.5, 0, -88, -4, 5, -68.25, 'brick'); box(4, 0, -88, 4.5, 5, -68.25, 'brick');
@@ -225,11 +241,15 @@ const Level = (() => {
       mesh(new T.BoxGeometry(0.08, 0.18, 0.06), mat(0x3a2712), x, 1.02, 0.45, dog);
     }
 
+    });
+
+    Rooms.build({ scene, L, box, doorWall, room, lamp, sign, mesh, mat, person, canvasTex });
+
     L.items = [
       item('cube', 'Cubo de Companhia', makeCube(), -6.5, 4, -27.5, 0.35, 0.7, scene),
       item('extinguisher', 'extintor do RH', makeExtinguisher(), 6.8, 3, -28.5, 0.2, 0.7, scene),
       item('milk', 'leite', makeMilk(), -5, 4, -24.5, 0.15, 0.4, scene),
-      item('stamp', 'Carimbo do Chefe', makeStamp(), 7.5, 4, -65.5, 0.18, 0.45, scene),
+      item('stamp', 'Carimbo do Chefe', makeStamp(), 7.5, 4, -101.5, 0.18, 0.45, scene),
     ];
     return L;
   }

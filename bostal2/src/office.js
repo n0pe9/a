@@ -10,7 +10,7 @@ const Office = (() => {
     const face = Level.label(['BOLETO', 'R$ 1,00 + juros', '|||| ||| || |||||'], { w: 256, h: 160, bg: '#fff6b0', size: 30, font: 'monospace' });
     const state = { debt: 0, stolen: false, spawn: 1, order: [] };
 
-    const inside = () => player.pos.z < -45 && player.pos.z > -68;
+    const inside = () => player.pos.z < -81 && player.pos.z > -104;
 
     // ---------- guichês ----------
     function give(key) {
@@ -19,13 +19,20 @@ const Office = (() => {
       ctx.drawTasks();
       if (stamps.size < 3) return;
       done.stamps = true; ctx.drawTasks();
+      g.how.office = state.stolen ? 'bostal' : 'certo';
       say('Três carimbos. Seu formulário agora é válido até ontem. A porta está aberta.', 'IA', { now: true });
       ctx.openDoor(level.officeDoor);
+      ctx.temper.converse('stamps');
       clear();
     }
 
     function talk(key) {
       heard.add(key);
+      const had = stamps.size;
+      answer(key);
+      if (stamps.size === had) ctx.temper.react('clerk', 7, { every: 6 });
+    }
+    function answer(key) {
       const clerk = `GUICHÊ ${key}`;
       if (stamps.has(key)) { say('Já carimbei. Carimbar duas vezes é crime ou hora extra.', clerk, { now: true }); return; }
       if (key === 'B') {
@@ -86,6 +93,7 @@ const Office = (() => {
 
     function charge() {
       state.debt++; g.slow = 1.6;
+      ctx.temper.react('bill', 9, { every: 7 });
       Sfx.play.fail(); ctx.shake(0.25); flash('#d01010', 0.45);
       if (state.debt % 3 === 0 && state.order.length) {
         stamps.delete(state.order.pop());
@@ -125,6 +133,7 @@ const Office = (() => {
 
     return {
       update, target, bills, stamps,
+      restore(debt, stolen) { state.debt = debt; state.stolen = stolen; },
       get debt() { return state.debt; },
       get stolen() { return state.stolen; },
     };

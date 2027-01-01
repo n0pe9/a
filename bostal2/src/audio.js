@@ -49,16 +49,23 @@ const Sfx = (() => {
     burn: () => noise(1.2, 900, 0.5),
     scream: () => { tone(700, 380, 0.5, 'sawtooth', 0.07); tone(730, 420, 0.5, 'sawtooth', 0.05, 0.05); },
     bark: () => { tone(420, 180, 0.12, 'sawtooth', 0.35); tone(460, 190, 0.12, 'sawtooth', 0.35, 0.2); },
+    heart: () => { tone(62, 40, 0.14, 'sine', 0.5); tone(56, 36, 0.14, 'sine', 0.4, 0.17); },
+    surge: () => { tone(90, 400, 0.5, 'sawtooth', 0.2); noise(0.5, 700, 0.3); },
+    coach: () => { tone(520, 660, 0.12, 'square', 0.06); tone(660, 880, 0.16, 'square', 0.06, 0.13); },
+    splash: () => { noise(0.6, 700, 0.5); tone(240, 60, 0.3, 'sine', 0.3); },
+    purr: () => { for (let i = 0; i < 8; i++) tone(48, 40, 0.07, 'sawtooth', 0.14, i * 0.09); },
+    glass: () => { noise(0.5, 5200, 0.45, 'highpass'); tone(2100, 900, 0.25, 'triangle', 0.12); },
     crackle: () => noise(0.05, 3000, 0.12, 'highpass'),
   };
 
-  function speak(text, { panic = false, whisper = false } = {}) {
+  function speak(text, { panic = false, whisper = false, valdir = 0 } = {}) {
     if (!state.voice || state.muted || !window.speechSynthesis) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'pt-BR';
     u.rate = panic ? 1.3 : whisper ? 0.8 : 1.02;
     u.pitch = panic ? 1.5 : whisper ? 0.6 : 0.9;
+    if (valdir) { u.pitch = 0.35; u.rate = valdir === 3 ? 1.35 : 0.95; }
     u.volume = whisper ? 0.5 : 1;
     speechSynthesis.speak(u);
   }

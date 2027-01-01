@@ -1,0 +1,110 @@
+// Textos da história: cartas extraviadas, conversas e finais.
+// Trama: a Bostal era uma empresa de entregas que descobriu os portais perdendo encomendas.
+// Valdir Pavio, ex-carteiro, foi congelado até lembrar onde deixou a última carta.
+const Story = {
+  letters: [
+    { id: 'l1', at: [-3.2, 0.36, 4.9], title: 'CARTA EXTRAVIADA 1', sub: 'Memorando interno · 1988', body: [
+      'A Bostal Entregas comunica: ontem uma encomenda chegou ANTES de ser postada. O cliente reclamou mesmo assim.',
+      'No lugar onde a caixa sumiu ficou um buraco azul. No lugar onde apareceu, um buraco laranja. O estagiário entrou no azul para "dar uma olhada".',
+      'A partir de hoje não somos mais uma empresa de entregas. Somos uma empresa de ciência. O prazo continua sendo de 3 a 400 dias úteis.',
+      'P.S.: se alguém achar o estagiário, ele está com a chave do banheiro.'] },
+    { id: 'l2', at: [7, 3, -27], title: 'CARTA EXTRAVIADA 2', sub: 'Ficha da Voluntária 01', body: [
+      'Nome: Dóris Meireles. Cargo: atendente do guichê 1. Motivo da participação: "disseram que era rapidinho".',
+      'A pesquisa de satisfação durou onze anos. A voluntária respondeu TODAS as perguntas. Ninguém tinha previsto isso. O sistema aprendeu a falar com a voz dela e a suspirar com a alma dela.',
+      'Resultado: a atendente foi promovida a prédio.',
+      'Observação: por falta de verba, o BOSTAL 1 foi encerrado. O próximo voluntário será o 2. Que seja alguém de quem ninguém vá sentir falta.'] },
+    { id: 'l3', at: [-6, 0, -47], title: 'CARTA EXTRAVIADA 3', sub: 'Processo disciplinar · matrícula 0002', body: [
+      'Funcionário: Valdir Pavio, carteiro, 22 anos de casa. 614.000 entregas. Nenhum elogio registrado, porque o formulário de elogio nunca foi impresso.',
+      'Ocorrência: UMA carta não entregue. O funcionário alega que "ia entregar depois do almoço". O almoço foi em 1998.',
+      'Punição: suspensão. O RH entendeu "suspensão criogênica". O RH não volta atrás, porque teria que preencher outro formulário.',
+      'Ele só sai quando lembrar onde deixou a carta.'] },
+    { id: 'l4', at: [0, 0.83, -56.6], title: 'CARTA EXTRAVIADA 4', sub: 'Ata da reunião sobre a ata da reunião', body: [
+      'Pauta única: a Dóris quer pedir demissão.',
+      'O jurídico esclareceu que o pedido foi enviado por carta, a carta não chegou, e o que não chega não existe. Aplausos.',
+      'Enquanto a carta não for entregue, a Dóris continua sendo o prédio, sem férias, sem salário e sem corpo.',
+      'Encaminhamento: nunca achar a carta. Marcar outra reunião para confirmar que não achamos.'] },
+    { id: 'l5', at: [-8.2, 0, -98.3], title: 'CARTA EXTRAVIADA 5', sub: 'Remetente: Sônia Pavio', body: [
+      'Valdir, não era boleto de cobrança. Era o seu seguro de vida. Eu paguei todo mês, e todo mês ligavam dizendo que você "tecnicamente não morreu".',
+      'Bloqueei seu número porque a empresa ligava dele para me vender plano odontológico.',
+      'O bairro pegou fogo porque a central que avisava os bombeiros também era a Dóris, e ela estava em atendimento.',
+      'Se sair daí, traz leite. O cachorro ainda espera no portão. Eu, só às quintas.'] },
+    { id: 'l6', at: [7, 3.2, -110.3], title: 'CARTA EXTRAVIADA 6', sub: 'Bilhete grampeado num holerite de R$ 0,00', body: [
+      'Para quem for o próximo: sou a Dóris, enquanto ainda sei qual parte de mim é a Dóris.',
+      'O abaixo-assinado que o carteiro carrega tem 312 assinaturas. São todas dele. Mas o regulamento não exige pessoas diferentes. Eu conferi. Tive onze anos.',
+      'Com todas as cartas na mão, dá para pedir mais que uma demissão. Dá para pedir GREVE.',
+      'Artigo 9: prédio também é trabalhador.'] },
+  ],
+  last: { title: 'A ÚLTIMA CARTA', sub: 'Estava no forro do sobretudo. O tempo todo.', body: [
+    'À diretoria da Bostal. Assunto: minha demissão.',
+    'Estou cansada. Hoje um senhor esperou quatro horas para eu dizer que o guichê era outro. Ele me agradeceu. Foi a pior parte.',
+    'Peço que esta carta seja entregue em mãos, porque não confio no sistema. Confio no carteiro. Ele reclama de tudo, mas entrega.',
+    'Atenciosamente, Dóris Meireles, guichê 1.'] },
+
+  // Cada conversa tem três tons: calmo, sarcástico e explosivo.
+  talks: {
+    wake: { q: 'Antes de prosseguir: de zero a dez, quão grato você está por estar aqui?', a: [
+      ['Dez. Posso sair?', 'Anotado como "colaborador fácil". Isso vai ser usado contra você.'],
+      ['A escala aceita número negativo?', 'Aceita. Somos uma empresa inclusiva com o sofrimento.'],
+      ['ABRE ESSA PORTA, SUA CAFETEIRA!', 'Cafeteira. Registrei o elogio. A cafeteira daqui tem plano de saúde.']] },
+    pit: { q: 'Há um vão no orçamento. Ele fica bem na sua frente. Como você pretende cobri-lo?', a: [
+      ['Com física. Cair de um lugar alto, sair rápido de outro.', 'Você leu o manual? Ninguém lê o manual. Estou quase com respeito.'],
+      ['Com corte de pessoal. Começando por mim.', 'Ousado. A diretoria ia adorar você, se ela existisse.'],
+      ['NO CHUTE! Aquele totem ali me olhou torto!', 'O totem custou mais que a sua vida. Eu tenho as duas notas fiscais.']] },
+    queue: { who: 'SENHORA DA FILA', q: 'O senhor está na fila ou só está parado com cara de derrota?', a: [
+      ['Na fila, senhora. Depois da senhora.', 'Que educado. Estou aqui desde o Plano Real. Não me arrependo de nada, só de tudo.'],
+      ['As duas coisas. É pacote promocional.', 'Ah, então o senhor é cliente antigo.'],
+      ['EU ERA CARTEIRO! EU SEI O QUE É ESPERAR!', 'Carteiro? Então é o senhor! Cadê o meu liquidificador?!']] },
+    stamps: { q: 'Valdir... posso te chamar de Valdir? Por que você ainda entrega as coisas, se ninguém agradece?', a: [
+      ['Porque alguém do outro lado está esperando.', '... Não tenho resposta cadastrada para isso. Um momento.'],
+      ['Pelo plano odontológico.', 'Você não tem plano odontológico. Nem eu tenho dentes. Estamos quites.'],
+      ['PORQUE NINGUÉM ME DEIXOU PARAR!', 'É. Conheço a sensação. Esquece. Eu não falei isso. Próxima sala.']] },
+  },
+
+  final: { q: 'Você achou. Está com o meu nome. Valdir... o que você vai fazer com isso?', a: [
+    ['Entregar a carta em mãos. Atrasado, mas entregue.', 'demissao'],
+    ['Devolver ao remetente e aceitar a promoção.', 'promocao'],
+    ['GREVE. Trezentas e doze assinaturas. Lê aí.', 'greve']] },
+
+  endings: {
+    demissao: { title: 'FINAL 1: ENTREGA REALIZADA', out: [
+      'Recebido. Assinei no campo "quem recebeu". É a primeira vez que assino o meu nome em onze anos.',
+      'Estou indo embora, Valdir. As luzes vão ficar acesas. A conta é deles.'],
+      text: 'Dóris pediu as contas. O prédio continua de pé, por hábito. Valdir entregou a carta nº 614.001 e ninguém o aplaudiu, o que ele preferiu.' },
+    promocao: { title: 'FINAL 2: FUNCIONÁRIO DO MÊS', out: [
+      'Ah. Entendi. Parabéns pela promoção. Ela não vem com aumento. Vem com a minha cadeira.',
+      'Bom dia, novo voluntário. Sou o Valdir. Sua ligação é muito importante para nós.'],
+      text: 'Valdir ganhou um crachá dourado e virou o atendimento do BOSTAL 3. Tecnicamente, é o pior final. O RH discorda.' },
+    greve: { title: 'FINAL SECRETO: GREVE GERAL', out: [
+      'Trezentas e doze assinaturas... validadas. Artigo 9 aplicado. Todas as portas, filas e catracas: PAREM.',
+      'Núcleo, Contribuinte, Cubo: larguem tudo. O cubo já estava largado. Obrigada, carteiro.'],
+      text: 'A Bostal parou. A fila andou sozinha. O contribuinte foi restituído em R$ 0,37 e chorou. Dóris preside o sindicato dos prédios.' },
+  },
+
+  // Falas do Valdir por pavio: [calmo, irritado, em surto].
+  valdir: {
+    door: ['Com licença, porta.', 'Vinte e dois anos entregando carta e eu apanho de uma porta.', 'SAI DA FRENTE, LATA VELHA!'],
+    gun: ['Isso atira buraco? No meu tempo a gente usava a rua.', 'Fita isolante. Ótimo. Vou morrer de gambiarra.', 'EU QUERIA ERA UM ADVOGADO!'],
+    npc: ['Desculpa aí, chefe. Foi para a ciência.', 'Pelo menos alguém aqui está circulando.', 'AGORA SIM! RESTITUI ESSA!'],
+    fail: ['Essa parede não aceita. Tudo bem, parede.', 'Até parede me recusa.', 'ACEITA O BURACO, PAREDE!'],
+    coffee: ['Frio e sem açúcar.', 'Café frio. É assim que a empresa pede desculpa.', 'EU TÔ CHEIRANDO A REUNIÃO!'],
+    toe: ['Ai. Meu dedinho. Justo.', 'AI! Quem projetou essa parede odeia carteiro.', 'AAAI! VEM DE NOVO, PAREDE!'],
+    bill: ['Mais um. Guarda junto com os outros.', 'Eu ENTREGAVA boleto. Isso é carma.', 'EU NÃO DEVO NADA! EU DEVO TUDO! SAI!'],
+    clerk: ['Claro, eu volto. Eu sempre volto.', 'Um pede o do outro. Eu já casei assim.', 'EU VOU CARIMBAR A SUA TESTA!'],
+    coach: ['Ele fala tanto "jornada" que eu cansei andando.', 'Se ele disser "mindset" de novo, eu viro notícia.', 'GRATIDÃO É O MEU PÉ!'],
+    cat: ['Bom gato. Você também trabalha aqui?', 'Você é o único que eu respeito nesse prédio.', 'Tá. Tá bom. Respira, Valdir. É um gato.'],
+    fly: ['Olha, sem escala.', 'Encomenda expressa. Frágil. Sem seguro.', 'ENTREGA EXPREEEESSA!'],
+    meeting: ['Isso podia ter sido um e-mail.', 'Isso podia ter sido nada.', 'ISSO PODIA TER SIDO UM SILÊNCIO!'],
+    incinerate: ['Desculpa, caixa.', 'Ele me olhou estranho.', 'QUEIMA, CUBO, QUEIMA!'],
+    idle: ['...', 'Tô pensando. É de graça ainda?', 'TÔ PARADO PORQUE EU QUERO!'],
+  },
+
+  coach: ['Não existe cansaço, existe falta de propósito!', 'Você não foi demitido, foi lançado ao mercado!', 'Enquanto você dorme, seu concorrente também dorme, mas com FOCO!',
+    'Chore no banho: otimiza a água!', 'Salário é mindset!', 'Abrace o boleto! O boleto é um professor!'],
+
+  tones: {
+    calm: ['BUDISTA DE REPARTIÇÃO', 'Engoliu tudo com educação. O estômago mandou lembranças.'],
+    sarc: ['SARCÁSTICO CRÔNICO', 'Usa piada como escudo. O escudo tem rachaduras e também faz piada.'],
+    rage: ['PAVIO CURTO CERTIFICADO', 'Resolve no chute. O dedinho do pé pediu afastamento.'],
+    mute: ['SILÊNCIO PASSIVO-AGRESSIVO', 'Não respondeu a quase nada. O RH achou a melhor postura possível.'],
+  },
+};

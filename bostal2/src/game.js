@@ -36,7 +36,7 @@
   const keys = {};
   const stick = { x: 0, y: 0 };
   const g = {
-    mode: 'start', time: 0, yaw: 0, pitch: 0, held: null, gun: false, signed: false, kicks: 0,
+    mode: 'start', time: 0, yaw: 0, pitch: 0, held: null, how: {}, letters: new Set(), room: 0, maxRoom: 0, wake: 0, lastLetter: false, ending: null, gun: false, signed: false, kicks: 0,
     bostal: 0, idle: 0, shake: 0, fovKick: 0, ticket: -1, queueDone: false, petition: false,
     outside: false, slow: 0, loop: null, said: {}, doors: [], parts: [], fails: 0, solution: null,
   };
@@ -52,13 +52,14 @@
   function drawTasks() {
     $('tasks').innerHTML = TASKS.filter(([k]) => k !== 'stamps' || g.petition).map(([k, t]) => `<li class="${done[k] ? 'done' : ''}">[${done[k] ? 'x' : ' '}] ${t}</li>`).join('');
     const panic = g.bostal >= 4;
-    $('mood').textContent = `Conduta Bostal: ${g.bostal} · IA em modo ${panic ? 'DESESPERO DE RH' : 'cortesia corporativa'}${office.debt ? ` · Dívida: R$ ${office.debt},00` : ''}`;
+    $('mood').textContent = `Conduta Bostal: ${g.bostal} · IA em modo ${panic ? 'DESESPERO DE RH' : 'cortesia corporativa'}${office.debt ? ` · Dívida: R$ ${office.debt},00` : ''} · Cartas: ${g.letters.size}/6`;
   }
 
   // ---------- narrador ----------
   const speech = { queue: [], left: 0 };
   function say(text, who = 'IA', opts = {}) {
-    if (opts.now) { speech.queue.length = 0; speech.left = 0; }
+    // Uma fala urgente corta as outras, menos as que abrem conversa.
+    if (opts.now) { speech.queue = speech.queue.filter((q) => q.opts.then); speech.left = 0; if (speech.queue.length) { speech.queue.unshift({ text, who, opts }); return; } }
     speech.queue.push({ text, who, opts });
   }
   function once(id, text, who, opts) { if (!g.said[id]) { g.said[id] = true; say(text, who, opts); } }
@@ -68,11 +69,14 @@
     const next = speech.queue.shift();
     if (!next) { $('sub').textContent = ''; return; }
     const span = document.createElement('span'), name = document.createElement('em');
-    name.textContent = next.who + ': ';
+    name.textContent = (next.who === 'IA' && g.letters.has('l2') ? 'DÓRIS' : next.who) + ': ';
+    name.className = next.who === 'VALDIR' ? 'valdir' : '';
     span.append(name, next.text);
     $('sub').replaceChildren(span);
     speech.left = 1.6 + next.text.length * 0.062;
     if (next.who === 'IA') Sfx.speak(next.text, { panic: g.bostal >= 4, whisper: next.opts.whisper });
+    if (next.who === 'VALDIR') Sfx.speak(next.text, { valdir: 1 + temper.tier() });
+    next.opts.then?.();
   }
 
   function bostal(points = 1) {
@@ -82,7 +86,12 @@
     drawTasks();
   }
 
-  const office = Office.create({ scene, level, portals, player, g, say, once, bostal, burst, flash, done,
+  const temper = Temper.create({ g, say, keys, shake: (v) => shake(v), onSurge: () => {
+    once('surge', 'Pavio aceso. Nesse estado o seu chute quebra vidro, derruba móveis e processos. Não é um elogio. Segure C para respirar.');
+  } });
+  const trials = Trials.create({ scene, level, portals, player, g, temper, say, once, bostal, burst, flash, shake: (v) => shake(v),
+    quiet: () => !speech.queue.length && speech.left <= 0 && !temper.talking, openDoor: (d) => setDoor(d, true), loseLetter: (then) => readLast(then) });
+  const office = Office.create({ temper, scene, level, portals, player, g, say, once, bostal, burst, flash, done,
     shake: (v) => shake(v), drawTasks: () => drawTasks(), openDoor: (d) => setDoor(d, true) });
 
   // ---------- efeitos ----------
@@ -147,16 +156,24 @@
   const look = () => new T.Vector3(0, 0, -1).applyEuler(new T.Euler(g.pitch, g.yaw, 0, 'YXZ'));
 
   function shoot(i) {
-    if (g.mode !== 'play' || !g.gun) return;
+    if (g.mode !== 'play' || !g.gun || g.wake > 0) return;
     if (g.held) { say('Uma mão na caixa, outra no gatilho. O RH chama isso de acúmulo de função.', 'IA', { now: true }); drop(); return; }
     const dir = look();
     const hit = Portals.raycast(level.solids, eye(), dir, { passGlass: true });
+    const cat = level.cat.position.clone(); cat.y += 0.3;
+    const along = cat.sub(eye()).dot(dir), miss = level.cat.position.clone().setY(level.cat.position.y + 0.3).sub(eye()).addScaledVector(dir, -along).length();
+    if (along > 0 && miss < 0.4 && (!hit || hit.dist > along)) {
+      Sfx.play.fail(); bostal(); temper.add(5);
+      say('O ADESIVO. Está escrito no ADESIVO. Peça desculpas ao gato.', 'IA', { now: true });
+      return;
+    }
     const pos = hit && Portals.fit(level.solids, hit);
     handGun.position.z = -0.38;
     handGun.tip.material.color.setHex(i ? 0xff8a1e : 0x27a7ff);
     if (!pos || !portals.place(i, pos, hit.normal, dir, hit.solid)) {
       Sfx.play.fail();
       if (hit) burst(hit.point, 0x777777, 6);
+      temper.react('fail', 4, { every: 12 });
       if (++g.fails === 5) { bostal(); say('Cinco portais recusados. Igual ao seu currículo. Mire nas paredes brancas.'); }
       return;
     }
@@ -173,6 +190,10 @@
     if (g.held?.id === 'stamp' && counter) return counter;
     if (g.held) return { text: `soltar ${g.held.name}`, run: drop };
     if (counter) return counter;
+    const trial = trials.target(near);
+    if (trial) return trial;
+    const letter = level.letters.find((l) => !l.got && near(l.pos, 1.7));
+    if (letter) return { text: 'ler carta extraviada', run: () => readLetter(letter) };
     if (!level.cellDoor.open && near({ x: 0, y: 0, z: 0 })) return { text: `chutar a porta emperrada (${g.kicks}/3)`, run: kick };
     if (!g.signed && near(level.consent)) return { text: 'ver o termo', run: openTerm };
     if (!g.gun && near(level.gun.position)) return { text: 'pegar a Arma de Portais', run: takeGun };
@@ -181,13 +202,87 @@
     }
     if (near(level.npc.position, 1.8) && !g.loop) return { text: 'ouvir reclamação', run: rant };
     if (g.ticket < 0 && !g.queueDone && near(level.ticket)) return { text: 'retirar senha', run: takeTicket };
-    if (!g.petition && near({ x: -1.9, y: 0, z: -41 })) return { text: 'entregar o abaixo-assinado', run: deliver };
-    if (near(level.dog.position)) return { text: 'fazer carinho no cachorro', run: () => { Sfx.play.bark(); say('Au. (Tradução: o aluguel também subiu para mim.)', 'CACHORRO', { now: true }); } };
+    if (!g.petition && near({ x: -1.9, y: 0, z: -77 })) return { text: 'entregar o abaixo-assinado', run: deliver };
+    if (near(level.cat.position, 1.6)) return { text: 'fazer carinho no gato', run: petCat };
+    if (near(level.dog.position)) return { text: 'fazer carinho no cachorro', run: () => { temper.add(-30); Sfx.play.bark(); say('Au. (Tradução: o aluguel também subiu para mim.)', 'CACHORRO', { now: true }); } };
     return null;
   }
 
   function kick() {
-    if (leg.start(kickHit)) Sfx.play.swoosh();
+    if (leg.start(kickHit)) { g.kickDoor = true; Sfx.play.swoosh(); }
+  }
+
+  // Chute livre: acerta gente, caixa, vidro e, na falta de tudo isso, a parede.
+  function freeKick() {
+    if (g.mode !== 'play' || g.wake > 0) return;
+    if (!level.cellDoor.open && Math.hypot(player.pos.x, player.pos.z) < 2.2) { kick(); return; }
+    if (leg.start(freeKickHit)) { g.kickDoor = false; Sfx.play.swoosh(); }
+  }
+  function freeKickHit() {
+    const dir = look().setY(0).normalize(), surge = temper.st.surge, p = player.pos;
+    const front = (x, z, r) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); return d < r && (d < 0.5 || (dx * dir.x + dz * dir.z) / d > 0.45); };
+    const thud = (v = 0.15) => { Sfx.play.kick(); shake(v); };
+    const hit = [...trials.kickables(), ...queueKick()].find((k) => front(k.x, k.z, k.r));
+    if (hit) { thud(0.25); hit.run(surge); return; }
+    const it = level.items.find((i) => !i.gone && !i.held && Math.abs(i.pos.y - p.y) < 1.2 && front(i.pos.x, i.pos.z, 1.9));
+    if (it) { thud(); it.vel.copy(dir).multiplyScalar(surge ? 14 : 8); it.vel.y = surge ? 6 : 3.5; it.pos.y += 0.05; if (it.id === 'cube') say('O cubo sentiu isso. O cubo sente tudo.', 'IA', { now: true }); return; }
+    if (front(level.npc.position.x, level.npc.position.z, 1.8) && !g.loop) { thud(); temper.add(5); say('Agressão! Isso é dedutível?', 'CONTRIBUINTE', { now: true }); return; }
+    const from = p.clone(); from.y += 0.9;
+    const wall = Portals.raycast(level.solids, from, dir);
+    if (!wall || wall.dist > 1.7) return;
+    if (wall.solid.glass && wall.solid.mesh && surge) {
+      wall.solid.on = false; wall.solid.mesh.visible = false;
+      for (let i = 0; i < 4; i++) burst(wall.point.clone().setY(p.y + 0.4 + i * 0.5), 0xbfe8ff, 12);
+      Sfx.play.glass(); shake(0.35); bostal();
+      say('Divisória de vidro: R$ 4.000. Transparência na gestão: não tem preço, porque não existe.', 'IA', { now: true });
+      return;
+    }
+    thud(0.2); burst(wall.point, 0x999999, 5); temper.react('toe', 11, { every: 4 });
+  }
+  function queueKick() {
+    if (g.room !== 5 || g.queueDone) return [];
+    return level.queue.map((q) => ({ x: q.mesh.position.x, z: q.mesh.position.z, r: 1.9, run: (surge) => {
+      if (!surge) { temper.add(9); say('Ei! O fim da fila é lá atrás, e a boa educação também!', 'SENHORA DA FILA', { now: true }); return; }
+      g.how.queue = 'bostal'; bostal(3); clearQueue(true);
+    } }));
+  }
+
+  function petCat() {
+    Sfx.play.purr(); temper.react('cat', -25, { now: true, every: 3 });
+    once('cat', 'Esse é o Protocolo. Ninguém sabe como ele anda entre as salas. Nós perguntamos. Ele piscou.');
+  }
+
+  // ---------- papéis ----------
+  function openPaper(data, onClose) {
+    g.mode = 'read'; g.onRead = onClose;
+    for (const k in keys) keys[k] = false;
+    window.speechSynthesis?.cancel(); document.exitPointerLock?.();
+    $('letter-title').textContent = data.title; $('letter-sub').textContent = data.sub;
+    $('letter-text').replaceChildren(...data.body.map((t) => { const e = document.createElement('p'); e.textContent = t; return e; }));
+    $('letter').hidden = false; $('letter-text').scrollTop = 0; $('letter-text').focus();
+  }
+  function closePaper() {
+    if (!$('term').hidden) { closeTerm(); return; }
+    $('letter').hidden = true; g.mode = 'play'; lock();
+    const f = g.onRead; g.onRead = null; f?.();
+  }
+  const AFTER = {
+    l1: ['Eu estava lá em 88. O estagiário era gente boa. Nunca devolveu a chave.', 'Essa carta não devia estar aí. Nada devia estar aí. Inclusive você.'],
+    l2: ['Dóris? Você é a Dóris do guichê 1? Você me dava bala de hortelã.', 'Não sei do que você está falando. Era de eucalipto.'],
+    l3: ['Uma carta. Seiscentas e catorze mil, e eles lembram de UMA.', 'Eu também lembro de uma. Continue andando, Valdir.'],
+    l4: ['Então a carta que eu não entreguei era... ah, não.', 'Era a minha. Eu ia te contar depois do almoço.'],
+    l5: ['Ela pagou meu seguro. Isso é a coisa mais romântica que já me cobraram.', 'Trinta anos de correspondência e ninguém nunca me escreveu às quintas.'],
+    l6: ['Trezentas e doze assinaturas minhas. Eu tinha muito tempo no ônibus.', 'Você leu. Ótimo. Não faça barulho. As paredes sou eu.'],
+  };
+  function readLetter(l) {
+    openPaper(l.data, () => {
+      l.got = true; l.mesh.visible = false; g.letters.add(l.data.id); Sfx.play.pick(); drawTasks();
+      const [v, d] = AFTER[l.data.id];
+      say(v, 'VALDIR', { now: true }); say(d); temper.add(-8);
+    });
+  }
+  function readLast(then) {
+    openPaper(Story.last, () => { g.lastLetter = true; say('Estava comigo. Esse tempo todo. No forro.', 'VALDIR', { now: true }); then(); });
   }
   function kickHit() {
     g.kicks++;
@@ -198,8 +293,10 @@
     level.cellDoor.open = true; level.cellDoor.on = false;
     Sfx.play.clang(); shake(0.35); burst(new T.Vector3(0, 0.3, -0.5), 0x999999, 40);
     g.fallen = 0;
-    say('Porta aberta. O valor será descontado do seu salário.', 'IA', { now: true });
+    temper.react('door', 6, { now: true });
+    say('Porta aberta. O valor será descontado do seu salário.');
     say('A Aperture... perdão, a Bostal Corp preza pela ciência. E pela fila do banco.');
+    temper.converse('wake');
     say('Se usar a arma de portais para encurtar o caminho até o caixa, o sistema vai considerar isso "conduta antissocial". Por favor, não faça isso.');
   }
 
@@ -236,6 +333,7 @@
   function takeGun() {
     g.gun = true; level.gun.visible = false; handGun.visible = true; $('cross').classList.remove('nogun'); Sfx.play.ok();
     say('Arma de Portais. A fita isolante é estrutural. O gato está proibido.', 'IA', { now: true });
+    temper.react('gun');
     openHall();
   }
   function openHall() {
@@ -282,20 +380,22 @@
     g.ticket = 20; Sfx.play.ok();
     say('Senha B-4012. Estão atendendo a B-003. Fique parado e seja um bom cidadão.', 'IA', { now: true });
   }
-  function clearQueue() {
-    g.queueDone = true;
+  function clearQueue(angry) {
+    g.queueDone = true; g.how.queue ||= 'certo';
     for (const q of level.queue) { q.solid.on = false; q.mesh.visible = false; burst(q.mesh.position.clone().setY(1), 0x888888, 8); }
     Sfx.play.ok();
+    if (angry) { say('A fila inteira correu. Você gritou "EXTRAVIOU!" e funcionou. Trauma coletivo é uma ferramenta de gestão.', 'IA', { now: true }); return; }
+    temper.add(-10);
     say('O sistema caiu. Todos foram embora. Parabéns, você venceu a fila do único jeito possível: por desistência alheia.', 'IA', { now: true });
   }
   function deliver() {
-    if (!g.queueDone && player.pos.z > -37) return;
+    if (!g.queueDone && player.pos.z > -73) return;
     g.petition = true; done.petition = true; drawTasks(); Sfx.play.ok();
     level.eye.material.color.setHex(0xff3030);
     say('Abaixo-assinado recebido. Arquivado com carinho no incinerador.', 'NÚCLEO', { now: true });
     say('Recusado: faltam três carimbos. Dirija-se à Repartição Pública. Ela fecha em cinco minutos desde 1988.', 'NÚCLEO');
     drawTasks();
-    setDoor(level.exitDoor, true);
+    setDoor(level.exitDoor, true); drawTasks();
   }
 
   // ---------- roteiro por quadro ----------
@@ -309,9 +409,10 @@
       for (const [floor, exit] of [[a, b], [b, a]]) {
         if (floor.normal.y > 0.5 && Math.hypot(floor.pos.x - npc.position.x, floor.pos.z - npc.position.z) < 0.9) {
           g.loop = { floor, exit, t: 0, home: npc.position.clone() };
-          bostal();
+          bostal(); temper.add(-8);
           say('AAAAAAAAH! ISSO É TRIBUTÁVEEEEL?!', 'CONTRIBUINTE', { now: true });
           say('Excelente momentum. A física continua funcionando, ao contrário da sua vida.');
+          temper.react('npc');
           say('Agora, dirija-se à saída antes que o estagiário da limpeza passe pano.');
           return;
         }
@@ -351,10 +452,10 @@
       if (stepBody(it, dt)) Sfx.play.warp();
       if (it.ground) { it.vel.x *= 0.8; it.vel.z *= 0.8; }
       it.mesh.position.copy(it.pos);
-      if (it.pos.y < -5) respawn(it);
+      if (it.pos.y < -2.5) respawn(it);
       const inc = level.incinerator;
       if (Math.abs(it.pos.x - inc.x) < 1 && Math.abs(it.pos.z - inc.z) < 1 && it.pos.y < 0.15) {
-        Sfx.play.burn(); shake(0.2); flash('#ff6a00', 0.4); burst(it.pos, 0xff7a18, 40); bostal(2);
+        Sfx.play.burn(); shake(0.2); flash('#ff6a00', 0.4); burst(it.pos, 0xff7a18, 40); bostal(2); temper.react('incinerate', -6);
         if (it.id === 'cube') { done.cube = false; say('DE NOVO?! Ele tinha família. Uma caixa de sapato, mas família. Imprimindo outro.', 'IA', { now: true }); }
         else say('Você incinerou um extintor. Eu precisava registrar essa frase em algum lugar.', 'IA', { now: true });
         drawTasks();
@@ -367,7 +468,7 @@
     level.buttonTop.position.y = weight || feet ? 0.07 : 0.11;
     if (g.solution) return;
     if (weight) {
-      g.solution = weight;
+      g.solution = weight; g.how.cube = weight === 'cube' ? 'certo' : 'bostal';
       if (weight === 'cube') say('Solução correta. Que decepção, eu tinha preparado um sermão.', 'IA', { now: true });
       else { bostal(3); say('Um extintor. No botão do cubo. Tecnicamente peso é peso, e tecnicamente eu vou chorar.', 'IA', { now: true }); }
       setDoor(level.testDoor, true);
@@ -380,16 +481,25 @@
     const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
     const side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
     const len = Math.max(1, Math.hypot(fwd, side));
-    const speed = (keys.ShiftLeft || keys.ShiftRight ? 6 : 4) * (g.slow > 0 ? 0.55 : 1);
+    const speed = (keys.ShiftLeft || keys.ShiftRight ? 6 : 4) * (g.slow > 0 ? 0.55 : 1) * (g.breathing ? 0.15 : 1) * (g.wake > 0 ? 0 : 1);
     const wx = (-Math.sin(g.yaw) * fwd + Math.cos(g.yaw) * side) / len * speed;
     const wz = (-Math.cos(g.yaw) * fwd - Math.sin(g.yaw) * side) / len * speed;
     const moving = fwd || side;
     // No ar, sem comando, o impulso do portal é preservado.
-    const k = player.ground ? 14 : moving ? 2.5 : 0;
-    const a = 1 - Math.exp(-k * dt);
-    player.vel.x += (wx - player.vel.x) * a;
-    player.vel.z += (wz - player.vel.z) * a;
-    if (keys.Space && player.ground) player.vel.y = 5.6;
+    if (player.ground) {
+      const a = 1 - Math.exp(-14 * dt);
+      player.vel.x += (wx - player.vel.x) * a;
+      player.vel.z += (wz - player.vel.z) * a;
+    } else if (moving) {
+      // Só acelera até a velocidade de andar; nunca freia quem veio voando de um portal.
+      const wish = Math.hypot(wx, wz) || 1, ux = wx / wish, uz = wz / wish;
+      const add = Math.min(14 * dt, wish - (player.vel.x * ux + player.vel.z * uz));
+      if (add > 0) { player.vel.x += ux * add; player.vel.z += uz * add; }
+    } else if (Math.hypot(player.vel.x, player.vel.z) < 7) {
+      // Soltou o comando num pulo comum: freia, para dar para cair onde mirou.
+      const d = Math.exp(-5 * dt); player.vel.x *= d; player.vel.z *= d;
+    }
+    if (keys.Space && player.ground && g.wake <= 0) player.vel.y = 5.6;
 
     const hit = stepBody(player, dt);
     if (hit) {
@@ -402,12 +512,18 @@
       }
       g.fovKick = 14; Sfx.play.warp(); flash(hit.to === portals.list[0] ? '#27a7ff' : '#ff8a1e', 0.35);
     }
-    if (player.pos.y < -5) { player.pos.set(0, 0, 6); player.vel.set(0, 0, 0); }
+    if (player.pos.y < -2.4) {
+      const r = ROOMS[g.room];
+      player.pos.set(...r.spawn); player.vel.set(0, 0, 0); g.yaw = 0; portals.clear();
+      Sfx.play.splash(); flash('#3a1d0c', 1); temper.react('coffee', 14, { now: true });
+      once('coffee', 'Resgatado do café. A toalha será descontada. Lembre-se: quanto mais alta a queda, mais longe o arremesso.');
+    }
 
     g.idle = moving || g.held ? 0 : g.idle + dt;
-    if (g.idle > 14 && speech.left <= 0 && g.ticket < 0) {
+    if (g.idle > 14 && !temper.talking && g.room < 8 && speech.left <= 0 && g.ticket < 0) {
       const lines = ['Você está encarando a parede. Ela também está desconfortável.', 'Esse silêncio está sendo cobrado como hora extra. Não para você.', 'Tudo bem ficar parado. É exatamente o que o seu chefe faz.'];
       say(lines[(g.idles = (g.idles || 0) + 1) % lines.length]);
+      temper.react('idle');
       g.idle = 0;
     }
   }
@@ -416,7 +532,11 @@
     const p = player.pos;
     leg.update(dt);
     office.update(dt);
-    if (leg.active) {
+    temper.update(dt, { noise: trials.noise() });
+    trials.update(dt);
+    updateRooms(dt);
+    g.wake = Math.max(0, g.wake - dt);
+    if (leg.active && g.kickDoor) {
       // Vira o jogador para a porta enquanto chuta.
       const k = 1 - Math.exp(-12 * dt);
       g.yaw -= Math.atan2(Math.sin(g.yaw), Math.cos(g.yaw)) * k;
@@ -446,40 +566,136 @@
       d.mesh.visible = d.mesh.position.y < 4.2;
     }
     if (p.z < -11) once('test', 'Teste 01. Coloque o Cubo de Companhia no botão. Ele está na contenção, lá em cima. Use as paredes brancas.');
-    if (p.z < -31) once('queue', 'O guichê. Há uma fila. A arma de portais NÃO é um crachá preferencial.');
-    if (p.z < -38 && !g.queueDone && !g.said.cut) { g.said.cut = true; bostal(3); say('Você furou a fila com um buraco no espaço-tempo. Isso é CONDUTA ANTISSOCIAL. Vai constar.', 'IA', { now: true }); }
+    if (p.z < -67 && !g.said.queue) { once('queue', 'O guichê. Há uma fila. A arma de portais NÃO é um crachá preferencial.'); temper.converse('queue'); }
+    if (p.z < -74 && g.room === 5 && !g.queueDone && !g.said.cut) { g.said.cut = true; g.how.queue = 'bostal'; bostal(3); say('Você furou a fila com um buraco no espaço-tempo. Isso é CONDUTA ANTISSOCIAL. Vai constar.', 'IA', { now: true }); }
     if (g.ticket > 0) {
-      g.ticket -= dt;
-      if (p.z < -37) g.ticket = -1;
+      g.ticket -= dt; temper.add(1.3 * dt);
+      if (p.z < -73) g.ticket = -1;
       else if (g.ticket <= 0) { g.ticket = -1; clearQueue(); }
     }
     level.core.lookAt(p.x, 1.6, p.z);
     for (const f of level.flames) { f.scale.y = 0.8 + Math.random() * 0.5; f.position.y = 0.55 * f.scale.y; }
     level.dog.lookAt(p.x, 0, p.z);
-    if (!g.outside && p.z < -68.6) {
+    if (!g.outside && p.z < -136.6) {
       g.outside = true; flash('#27a7ff', 1); Sfx.play.warp(); portals.clear(); scene.background.setHex(0x3a0f08);
-      say('Bem-vindo ao mundo exterior. Continua em chamas, como você deixou.', 'IA', { now: true });
+      say({ demissao: 'Bem-vindo ao mundo exterior. Continua em chamas. Vou ligar para os bombeiros. Era só isso que faltava: eu desocupada.', promocao: 'Esse é o seu antigo bairro. Olhe bem. Seu intervalo acaba em doze segundos.', greve: 'O bairro. Em chamas, mas agora com representação sindical.' }[g.ending] || 'Continua em chamas, como você deixou.', 'IA', { now: true });
+      say('A Sônia disse quintas. Hoje é quinta?', 'VALDIR');
     }
     if (g.outside) {
       g.bark = (g.bark || 1) - dt;
       if (g.bark <= 0) { Sfx.play.bark(); g.bark = 2 + Math.random() * 2; }
       if (Math.random() < 0.15) Sfx.play.crackle();
-      if (p.z < -83.5) finish();
+      if (p.z < -151.5) finish();
     }
   }
 
   function finish() {
     g.mode = 'end';
     document.exitPointerLock?.();
-    const how = g.solution === 'cube' ? 'o jeito certo (que chato)' : 'o jeito Bostal (extintor)';
-    const queue = g.queueDone ? 'esperou a fila' : 'furou a fila';
-    $('end-text').textContent = `TESTE CONCLUÍDO (NÃO). Você resolveu o teste d${how}, ${queue}, ${done.milk ? 'pegou o leite' : 'esqueceu o leite'}, ${done.cube ? 'poupou o cubo' : 'incendiou o cubo'}, carimbou ${office.stolen ? 'por conta própria' : 'pelas vias oficiais'} e saiu devendo R$ ${office.debt},00. Conduta Bostal: ${g.bostal}.`;
+    try { localStorage.removeItem(SAVE); } catch (e) { /* nada a apagar */ }
+    const end = Story.endings[g.ending] || Story.endings.demissao, [tone, toneText] = temper.profile();
+    $('end-title').textContent = end.title;
+    $('end-text').textContent = end.text;
+    const names = { cube: 'Cubo', pit: 'Vão', meet: 'Reunião', queue: 'Fila', office: 'Repartição', mood: 'Clima' };
+    const rows = [
+      `Laudo do RH: ${tone}. ${toneText}`,
+      Object.entries(names).map(([k, n]) => `${n}: ${g.how[k] === 'bostal' ? 'jeito Bostal' : 'jeito certo'}`).join(' · '),
+      `Surtos: ${temper.st.surges} · Cartas: ${g.letters.size}/6 · Conduta Bostal: ${g.bostal} · Dívida: R$ ${office.debt},00 · Leite: ${done.milk ? 'sim' : 'esqueceu'} · Cubo: ${done.cube ? 'vivo' : 'incinerado'}`,
+      g.letters.size < 6 ? 'Há um terceiro final para quem acha as seis cartas.' : '',
+    ];
+    $('report').replaceChildren(...rows.filter(Boolean).map((t) => { const e = document.createElement('div'); e.textContent = t; return e; }));
     $('end').hidden = false; $('hud').hidden = true;
     speech.queue.length = 0;
     const whisper = 'Lembre-se: o bolo é mentira. O vale-refeição também.';
     $('end-text').append(document.createElement('br'), document.createElement('br'), whisper);
     setTimeout(() => Sfx.speak(whisper, { whisper: true }), 900);
     g.logo = setInterval(() => $('logo').classList.toggle('alt'), 900);
+  }
+
+  // ---------- salas: portais, gato, luzes e ponto de retorno ----------
+  const ROOMS = [
+    { z: 8, spawn: [0, 0, 6] },
+    { z: 0, spawn: [0, 0, -1] },
+    { z: -10, spawn: [0, 0, -11], cat: [5, 0, -12] },
+    { z: -30, spawn: [0, 0, -31.3], cat: [6.5, 0, -31.2] },
+    { z: -50, spawn: [0, 0, -51.3], cat: [1, 0.8, -58.5] },
+    { z: -66, spawn: [0, 0, -67.3], cat: [4, 0, -78] },
+    { z: -80, spawn: [0, 0, -81.3], cat: [3, 0, -84] },
+    { z: -104, spawn: [0, 0, -105.3], cat: [-5.5, 0, -110.5] },
+    { z: -120, spawn: [0, 0, -121.3], cat: [3.5, 0, -124] },
+    { z: -136, spawn: [0, 0, -137.3], cat: [-1.3, 0, -148.5] },
+  ];
+  const DOORS = ['cellDoor', 'hallDoor', 'testDoor', 'pitDoor', 'meetDoor', 'exitDoor', 'officeDoor', 'moodDoor', 'dorisDoor'];
+  const SAVE = 'bostal2-save';
+
+  const lights = Array.from({ length: 4 }, () => { const l = new T.PointLight(0xffffff, 0, 16); scene.add(l); return l; });
+  const fixed = [...new Set([...level.solids.map((s) => s.mesh), ...scene.children.filter((c) => c.isMesh)])].filter(Boolean);
+  level.cat.position.set(3.3, 0, -8.8);
+  let cullIn = 0;
+  function updateLights() {
+    const near = level.lamps.map((l) => ({ l, d: l.pos.distanceTo(player.pos) + (l.pos.z > player.pos.z + 3 ? 5 : 0) })).sort((a, b) => a.d - b.d);
+    lights.forEach((p, i) => { const { l } = near[i]; p.position.copy(l.pos); p.color.copy(l.color); p.intensity = l.i * 1.15; p.distance = l.dist; });
+    // O que está a mais de duas salas de distância não é desenhado.
+    for (const m of fixed) { if (Math.abs(m.position.z - player.pos.z) < 46) m.layers.enable(0); else m.layers.disable(0); }
+  }
+
+  function updateRooms(dt) {
+    if ((cullIn -= dt) <= 0) { cullIn = 0.25; updateLights(); }
+    level.cat.lookAt(player.pos.x, level.cat.position.y, player.pos.z);
+    level.cat.tail.rotation.z = Math.sin(g.time * 2.4) * 0.5;
+    for (const l of level.letters) { l.mesh.rotation.y = g.time * 1.2; l.mesh.position.y = l.pos.y + 0.38 + Math.sin(g.time * 2) * 0.05; }
+    level.holo.visible = player.pos.z < 0.5 && g.room < 2;
+    if (level.holo.visible) { level.holo.position.y += (2.35 - level.holo.position.y) * Math.min(1, dt * 1.6); level.holo.material.opacity = 0.78 + Math.random() * 0.1; }
+    const z = player.pos.z;
+    let r = g.room;
+    while (r < ROOMS.length - 1 && z < ROOMS[r + 1].z - 0.6) r++;
+    while (r > 0 && z > ROOMS[r].z + 0.6) r--;
+    if (r !== g.room) enterRoom(r);
+  }
+  function enterRoom(r) {
+    g.room = r;
+    if (r > 1) portals.clear(); // cada porta tem um detector que fecha os portais
+    if (g.held && r > 2) {
+      const it = g.held; it.held = false; g.held = null; respawn(it);
+      once('confiscate', 'O detector da porta confiscou o objeto. Patrimônio não passeia.');
+    }
+    if (ROOMS[r].cat) level.cat.position.set(...ROOMS[r].cat);
+    if (r <= g.maxRoom) return;
+    g.maxRoom = r;
+    if (r === 3) { once('pit', 'Teste 02. Olhe para cima: a varanda. Entre nela por portal, abra um portal no chão e outro bem alto na parede atrás de você. Depois, pule.'); temper.converse('pit'); }
+    if (r === 4) once('meet', 'Teste 03. O ponteiro laser precisa acordar o diretor. O laser atravessa portais. O palestrante, em tese, não.');
+    if (r === 7) once('mood', 'Teste 04. Clima organizacional. Fique calmo no tapete. Três coaches vão ajudar, ou seja, atrapalhar.');
+    if (r === 8) { once('doris', 'Você chegou. Esta sou eu. Não repare na bagunça, são trinta anos de cartas que ninguém veio buscar.'); say('Procura no forro do sobretudo, Valdir. Onde você guardava as balas.'); }
+    if (r < 9) save(); // o último ponto de retorno é a sala da Dóris
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(SAVE, JSON.stringify({ v: 1, room: g.room, done, bostal: g.bostal, how: g.how, solution: g.solution, letters: [...g.letters],
+        said: Object.keys(g.said), temper: temper.st.value, tones: temper.st.tones, surges: temper.st.surges, debt: office.debt, stolen: office.stolen, kicks: g.kicks }));
+    } catch (e) { /* sem armazenamento: joga sem salvar */ }
+  }
+  function load() {
+    try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.v === 1 && ROOMS[d.room] && d.room < 9 ? d : null; } catch (e) { return null; }
+  }
+  function restore(d) {
+    const r = d.room;
+    DOORS.slice(0, r).forEach((k) => { const s = level[k]; s.open = true; s.on = false; s.mesh.visible = false; });
+    Object.assign(done, d.done); Object.assign(g.how, d.how);
+    d.said.forEach((k) => { g.said[k] = true; });
+    d.letters.forEach((id) => g.letters.add(id));
+    level.letters.forEach((l) => { if (g.letters.has(l.data.id)) { l.got = true; l.mesh.visible = false; } });
+    g.bostal = d.bostal; g.solution = d.solution; g.kicks = d.kicks;
+    temper.st.value = Math.min(60, d.temper); temper.st.surges = d.surges; Object.assign(temper.st.tones, d.tones);
+    g.signed = r > 1; g.gun = r > 1; g.petition = r > 5; g.queueDone = r > 5;
+    if (g.gun) { level.gun.visible = false; handGun.visible = true; $('cross').classList.remove('nogun'); }
+    if (done.milk) { const m = level.items.find((i) => i.id === 'milk'); m.gone = true; m.mesh.visible = false; }
+    if (g.queueDone) level.queue.forEach((q) => { q.solid.on = false; q.mesh.visible = false; });
+    office.restore(d.debt, d.stolen);
+    g.room = g.maxRoom = r; g.wake = 0;
+    if (ROOMS[r].cat) level.cat.position.set(...ROOMS[r].cat);
+    player.pos.set(...ROOMS[r].spawn); g.yaw = 0;
+    drawTasks();
   }
 
   // ---------- laço principal ----------
@@ -496,7 +712,7 @@
       if (q.life <= 0) { scene.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); g.parts.splice(i, 1); }
     }
     const t = g.mode === 'play' && target();
-    $('prompt').textContent = t ? `${document.body.classList.contains('touch') ? 'Usar' : '[E]'}: ${t.text}` : g.ticket > 0 ? `Senha B-4012 · aguarde ${Math.ceil(g.ticket)} s` : '';
+    $('prompt').textContent = t ? `${document.body.classList.contains('touch') ? 'Usar' : '[E]'}: ${t.text}` : g.breathing ? temper.breathText() : g.ticket > 0 ? `Senha B-4012 · aguarde ${Math.ceil(g.ticket)} s` : '';
     $('dot-a').classList.toggle('on', portals.list[0].active);
     $('dot-b').classList.toggle('on', portals.list[1].active);
   }
@@ -504,6 +720,12 @@
   function draw(dt) {
     camera.position.copy(eye());
     camera.rotation.set(g.pitch + leg.lean, g.yaw, 0);
+    if (g.wake > 0) {
+      // Levantando do colchão.
+      const k = Math.min(1, Math.max(0, (g.wake - 0.2) / 2.2)), e = k * k * (3 - 2 * k);
+      camera.position.lerp(new T.Vector3(-3.1, 0.55, 6.1), e);
+      camera.rotation.z = e * 1.1; camera.rotation.x += e * 0.25;
+    }
     if (g.shake > 0) {
       g.shake = Math.max(0, g.shake - dt);
       camera.position.x += (Math.random() - 0.5) * g.shake * 0.4;
@@ -594,10 +816,12 @@
     keys[e.code] = true;
     if (e.code === 'Space') e.preventDefault();
     if (e.repeat) return;
-    if (g.mode === 'read') { if (e.code === 'Escape') closeTerm(); return; }
+    if (g.mode === 'read') { if (e.code === 'Escape') closePaper(); return; }
     if (e.code === 'Escape') pause(g.mode === 'play');
     if (g.mode !== 'play') return;
     if (e.code === 'KeyE') use();
+    if (e.code === 'KeyV') freeKick();
+    if (/^(Digit|Numpad)[123]$/.test(e.code)) temper.choose(+e.code.slice(-1) - 1);
     if (e.code === 'KeyQ') shoot(0);
     if (e.code === 'KeyF') shoot(1);
     if (e.code === 'KeyR') portals.clear();
@@ -619,7 +843,10 @@
   const releaseStick = () => { stickId = null; stick.x = stick.y = 0; knob.style.transform = ''; };
   stickEl.addEventListener('pointerup', releaseStick);
   stickEl.addEventListener('pointercancel', releaseStick);
-  const pads = { blue: () => shoot(0), orange: () => shoot(1), use, jump: () => { keys.Space = true; setTimeout(() => { keys.Space = false; }, 120); } };
+  const padUp = () => { keys.KeyC = false; };
+  $('touch').querySelector('[data-pad=breathe]').addEventListener('pointerup', padUp);
+  $('touch').querySelector('[data-pad=breathe]').addEventListener('pointercancel', padUp);
+  const pads = { kick: freeKick, breathe: () => { keys.KeyC = true; }, blue: () => shoot(0), orange: () => shoot(1), use, jump: () => { keys.Space = true; setTimeout(() => { keys.Space = false; }, 120); } };
   document.querySelectorAll('[data-pad]').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); pads[b.dataset.pad](); }));
 
   document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
@@ -630,30 +857,48 @@
     if (act === 'voice') { Sfx.state.voice = !Sfx.state.voice; window.speechSynthesis?.cancel(); $('btn-voice').textContent = `Voz: ${Sfx.state.voice ? 'sim' : 'não'}`; }
   }));
 
-  $('btn-start').addEventListener('click', () => {
-    $('btn-start').blur();
-    Sfx.init(); Sfx.play.gear();
+  function begin() {
+    Sfx.init();
     g.mode = 'play';
     $('start').hidden = true; $('hud').hidden = false;
     if (isTouch) { document.body.classList.add('touch'); $('touch').hidden = false; }
     lock();
-    flash('#000', 1);
-    say('Bom dia. Você esteve suspenso por [NÚMERO INVÁLIDO] dias.');
+  }
+  const saved = load();
+  if (saved) { $('btn-continue').hidden = false; $('btn-start').textContent = 'Recomeçar do zero'; }
+  $('btn-continue').addEventListener('click', () => {
+    $('btn-continue').blur(); begin(); restore(saved);
+    say('Você cochilou no expediente. Vou fingir que não vi e descontar mesmo assim.');
+  });
+  $('btn-start').addEventListener('click', () => {
+    $('btn-start').blur(); begin();
+    Sfx.play.gear();
+    g.wake = 4; $('lids').hidden = false; setTimeout(() => { $('lids').hidden = true; }, 4200);
+    say('Bom dia, Valdir. Você esteve suspenso por [NÚMERO INVÁLIDO] dias.');
     say('Sua esposa mandou mensagem. Ela não disse "oi", só mandou um boleto e bloqueou o número.');
-    say('A porta emperrou. O procedimento oficial é chutar três vezes.');
+    say('Eu só vim entregar uma carta.', 'VALDIR');
+    say('E não entregou. Por isso está aqui. A porta emperrou. O procedimento oficial é chutar três vezes.');
   });
   $('term-text').addEventListener('scroll', checkRead);
   setInterval(() => { if (g.mode === 'read') checkRead(); }, 500);
   $('btn-sign').addEventListener('click', () => { closeTerm(); signPaper(); });
   $('btn-term-close').addEventListener('click', () => { $('btn-term-close').blur(); closeTerm(); });
   $('btn-resume').addEventListener('click', () => { $('btn-resume').blur(); pause(false); });
-  $('btn-restart').addEventListener('click', () => location.reload());
-  $('btn-again').addEventListener('click', () => location.reload());
+  $('btn-letter').addEventListener('click', closePaper);
+  const wipe = () => { try { localStorage.removeItem(SAVE); } catch (e) { /* sem armazenamento */ } location.reload(); };
+  $('btn-restart').addEventListener('click', wipe);
+  $('btn-again').addEventListener('click', wipe);
+  $('btn-checkpoint').addEventListener('click', () => {
+    $('btn-checkpoint').blur();
+    player.pos.set(...ROOMS[g.room].spawn); player.vel.set(0, 0, 0); g.yaw = 0; portals.clear();
+    for (const it of level.items) if (!it.gone && !it.held && it.id !== 'milk' && !g.solution) respawn(it);
+    pause(false);
+  });
 
   $('cross').classList.add('nogun');
   drawTasks();
   requestAnimationFrame(frame);
 
   // Ganchos usados pelo teste automatizado.
-  window.__bostal = { office, g, player, level, portals, shoot, use, update, draw, keys, target };
+  window.__bostal = { temper, trials, freeKick, closePaper, restore, save, office, g, player, level, portals, shoot, use, update, draw, keys, target };
 })();

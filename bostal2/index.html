@@ -4,16 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>BOSTAL 2</title>
-<meta name="claude:search" content="BOSTAL 2 é um jogo 3D em primeira pessoa, em português, de humor ácido e paródia de quebra-cabeça com portais. Você chuta portas, dispara portais, encara a fila do banco e ouve um narrador corporativo.">
+<meta name="claude:search" content="BOSTAL 2 é um jogo 3D em primeira pessoa, em português, de humor ácido e paródia de quebra-cabeça com portais. Você chuta portas, dispara portais, encara a fila, controla o pavio do carteiro Valdir, junta cartas extraviadas e escolhe entre três finais.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="view"></canvas>
+<div id="rage"></div>
 <div id="flash"></div>
+<div id="lids" hidden><i></i><i></i></div>
 
 <div id="hud" hidden>
   <div id="cross"><i id="dot-a"></i><i id="dot-b"></i></div>
-  <div id="list"><b>AFAZERES ☕</b><ul id="tasks"></ul><div id="mood"></div></div>
+  <div id="list"><b>AFAZERES ☕</b><ul id="tasks"></ul><div id="mood"></div>
+    <div id="fuse"><span id="fuse-name">PAVIO</span><div id="fuse-bar"><i id="fuse-fill"></i></div></div></div>
+  <div id="talk" hidden><div id="talk-options"></div></div>
   <div id="prompt"></div>
   <div id="sub"></div>
   <div id="top">
@@ -25,16 +29,19 @@
     <div id="stick"><i></i></div>
     <div id="pads">
       <button data-pad="blue">Azul</button><button data-pad="orange">Laranja</button>
-      <button data-pad="use">Usar</button><button data-pad="jump">Pular</button>
+      <button data-pad="use">Usar</button>
+      <button data-pad="breathe">Respirar</button><button data-pad="kick">Chutar</button><button data-pad="jump">Pular</button>
     </div>
   </div>
 </div>
 
 <div id="start" class="panel">
   <h1>BOSTAL 2</h1>
-  <p>A ciência avança. Seu boleto também.</p>
+  <p>Valdir Pavio, ex-carteiro, 22 anos de casa. Uma carta não entregue. Pavio curto.</p>
+  <button id="btn-continue" hidden>Continuar expediente</button>
   <button id="btn-start">Acordar na caixa</button>
-  <small>PC: WASD anda · Shift corre · Espaço pula · E usa · clique esquerdo/direito abre portal · R fecha portais<br>
+  <small>PC: WASD anda · Shift corre · Espaço pula · E usa · V chuta · C respira fundo<br>
+  Clique esquerdo/direito abre portal · R fecha portais · 1, 2, 3 respondem<br>
   Celular: analógico à esquerda, arraste à direita para olhar</small>
 </div>
 
@@ -42,14 +49,15 @@
   <h2>PAUSA NÃO REMUNERADA</h2>
   <button id="btn-resume">Voltar ao trabalho</button>
   <label><input type="checkbox" id="shake" checked> Tremor de tela</label>
-  <button id="btn-restart">Recomeçar</button>
+  <button id="btn-checkpoint">Voltar ao início da sala</button>
+  <button id="btn-restart">Recomeçar do zero</button>
 </div>
 
 <div id="term" class="panel" hidden>
-  <div id="term-paper">
+  <div id="term-paper" class="paper">
     <h2>TERMO DE CONSENTIMENTO</h2>
     <small>Bostal Corp · Formulário 27-B · via única, já amassada</small>
-    <div id="term-text" tabindex="0"><ol>
+    <div id="term-text" class="paper-text" tabindex="0"><ol>
       <li>O VOLUNTÁRIO (que não se voluntariou) cede à Bostal Corp um rim, à escolha da empresa, e o direito de reclamar do outro.</li>
       <li>A empresa não se responsabiliza por perda de membros, memória, dignidade ou da tampa do pote.</li>
       <li>Cada portal aberto será cobrado como pedágio. O segundo portal tem taxa de conveniência.</li>
@@ -64,7 +72,16 @@
       <li>Fica eleito o foro da fila do guichê 1, senha B-4012, para resolver qualquer disputa.</li>
       <li>Se você leu até aqui, parabéns: é a primeira pessoa desde a fundação. Isso foi anotado na sua ficha como comportamento suspeito.</li>
     </ol></div>
-    <div id="term-actions"><button id="btn-sign">Assinar sem ler</button><button id="btn-term-close">Agora não</button></div>
+    <div id="term-actions" class="paper-actions"><button id="btn-sign">Assinar sem ler</button><button id="btn-term-close">Agora não</button></div>
+  </div>
+</div>
+
+<div id="letter" class="panel" hidden>
+  <div class="paper">
+    <h2 id="letter-title"></h2>
+    <small id="letter-sub"></small>
+    <div id="letter-text" class="paper-text" tabindex="0"></div>
+    <div class="paper-actions"><button id="btn-letter">Guardar no sobretudo</button></div>
   </div>
 </div>
 
@@ -72,12 +89,18 @@
   <div id="logo"><svg viewBox="0 0 100 100" id="logo-portal"><ellipse cx="50" cy="50" rx="30" ry="44" fill="none" stroke="#27a7ff" stroke-width="7" stroke-dasharray="110 20"/><ellipse cx="50" cy="50" rx="16" ry="28" fill="none" stroke="#ff8a1e" stroke-width="7" stroke-dasharray="70 14"/></svg>
   <svg viewBox="0 0 100 100" id="logo-boleto"><rect x="8" y="20" width="84" height="60" fill="#ffd400" stroke="#0a3a8a" stroke-width="5"/><path d="M8 22 50 52 92 22" fill="none" stroke="#0a3a8a" stroke-width="5"/><path d="M20 62v12M25 62v12M33 62v12M37 62v12M46 62v12M55 62v12M60 62v12M70 62v12M77 62v12" stroke="#111" stroke-width="3"/></svg></div>
   <h1>BOSTAL 2</h1>
+  <h2 id="end-title"></h2>
   <p id="end-text"></p>
+  <div id="report"></div>
   <button id="btn-again">Voltar para a caixa</button>
 </div>
 
 <script src="lib/three.min.js"></script>
 <script src="src/audio.js"></script>
+<script src="src/story.js"></script>
+<script src="src/temper.js"></script>
+<script src="src/rooms.js"></script>
+<script src="src/trials.js"></script>
 <script src="src/level.js"></script>
 <script src="src/kick.js"></script>
 <script src="src/portals.js"></script>
