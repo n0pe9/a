@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>BOSTAL 2</title>
+<meta name="claude:search" content="BOSTAL 2 é um jogo 3D em primeira pessoa, em português, de humor ácido e paródia de quebra-cabeça com portais. Você chuta portas, dispara portais, encara a fila do banco e ouve um narrador corporativo.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="flash"></div>
+
+<div id="hud" hidden>
+  <div id="cross"><i id="dot-a"></i><i id="dot-b"></i></div>
+  <div id="list"><b>AFAZERES ☕</b><ul id="tasks"></ul><div id="mood"></div></div>
+  <div id="prompt"></div>
+  <div id="sub"></div>
+  <div id="top">
+    <button data-act="voice" id="btn-voice">Voz: sim</button>
+    <button data-act="mute" id="btn-mute">Som: sim</button>
+    <button data-act="pause">Pausa</button>
+  </div>
+  <div id="touch" hidden>
+    <div id="stick"><i></i></div>
+    <div id="pads">
+      <button data-pad="blue">Azul</button><button data-pad="orange">Laranja</button>
+      <button data-pad="use">Usar</button><button data-pad="jump">Pular</button>
+    </div>
+  </div>
+</div>
+
+<div id="start" class="panel">
+  <h1>BOSTAL 2</h1>
+  <p>A ciência avança. Seu boleto também.</p>
+  <button id="btn-start">Acordar na caixa</button>
+  <small>PC: WASD anda · Shift corre · Espaço pula · E usa · clique esquerdo/direito abre portal · R fecha portais<br>
+  Celular: analógico à esquerda, arraste à direita para olhar</small>
+</div>
+
+<div id="pause" class="panel" hidden>
+  <h2>PAUSA NÃO REMUNERADA</h2>
+  <button id="btn-resume">Voltar ao trabalho</button>
+  <label><input type="checkbox" id="shake" checked> Tremor de tela</label>
+  <button id="btn-restart">Recomeçar</button>
+</div>
+
+<div id="end" class="panel" hidden>
+  <div id="logo"><svg viewBox="0 0 100 100" id="logo-portal"><ellipse cx="50" cy="50" rx="30" ry="44" fill="none" stroke="#27a7ff" stroke-width="7" stroke-dasharray="110 20"/><ellipse cx="50" cy="50" rx="16" ry="28" fill="none" stroke="#ff8a1e" stroke-width="7" stroke-dasharray="70 14"/></svg>
+  <svg viewBox="0 0 100 100" id="logo-boleto"><rect x="8" y="20" width="84" height="60" fill="#ffd400" stroke="#0a3a8a" stroke-width="5"/><path d="M8 22 50 52 92 22" fill="none" stroke="#0a3a8a" stroke-width="5"/><path d="M20 62v12M25 62v12M33 62v12M37 62v12M46 62v12M55 62v12M60 62v12M70 62v12M77 62v12" stroke="#111" stroke-width="3"/></svg></div>
+  <h1>BOSTAL 2</h1>
+  <p id="end-text"></p>
+  <button id="btn-again">Voltar para a caixa</button>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/level.js"></script>
+<script src="src/portals.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
