@@ -167,7 +167,7 @@
     const near = (v, d = 2.2) => Math.hypot(p.x - v.x, p.z - v.z) < d && Math.abs(p.y - v.y) < 1.8;
     if (g.held) return { text: `soltar ${g.held.name}`, run: drop };
     if (!level.cellDoor.open && near({ x: 0, y: 0, z: 0 })) return { text: `chutar a porta emperrada (${g.kicks}/3)`, run: kick };
-    if (!g.signed && near(level.consent)) return { text: 'assinar sem ler', run: signPaper };
+    if (!g.signed && near(level.consent)) return { text: 'ver o termo', run: openTerm };
     if (!g.gun && near(level.gun.position)) return { text: 'pegar a Arma de Portais', run: takeGun };
     for (const it of level.items) {
       if (!it.gone && near(it.pos, 1.7) && Math.abs(p.y - it.pos.y) < 1.2) return { text: it.id === 'milk' ? 'pegar o leite' : `carregar ${it.name}`, run: () => pick(it) };
@@ -196,9 +196,34 @@
     say('Se usar a arma de portais para encurtar o caminho até o caixa, o sistema vai considerar isso "conduta antissocial". Por favor, não faça isso.');
   }
 
+  function openTerm() {
+    g.mode = 'read';
+    g.readTime = performance.now();
+    for (const k in keys) keys[k] = false;
+    window.speechSynthesis?.cancel();
+    document.exitPointerLock?.();
+    $('term').hidden = false;
+    $('term-text').scrollTop = 0;
+    $('term-text').focus();
+  }
+  function closeTerm() {
+    $('term').hidden = true;
+    g.mode = 'play';
+    lock();
+  }
+  // Só conta como lido se chegou ao fim e não foi num relance.
+  function checkRead() {
+    const el = $('term-text');
+    if (g.read || el.scrollTop + el.clientHeight < el.scrollHeight - 8 || performance.now() - g.readTime < 5000) return;
+    g.read = true;
+    $('btn-sign').textContent = 'Assinar (li tudo, infelizmente)';
+  }
   function signPaper() {
     g.signed = true; done.consent = true; drawTasks(); Sfx.play.ok();
-    say('Assinado. Você cedeu a Bostal um rim, o FGTS e os direitos sobre seus sonhos.', 'IA', { now: true });
+    if (g.read) {
+      bostal();
+      say('Você... LEU? Ninguém lê. O jurídico está chorando embaixo da mesa.', 'IA', { now: true });
+    } else say('Assinado. Você cedeu à Bostal um rim, o FGTS e os direitos sobre seus sonhos.', 'IA', { now: true });
     openHall();
   }
   function takeGun() {
@@ -559,6 +584,7 @@
     keys[e.code] = true;
     if (e.code === 'Space') e.preventDefault();
     if (e.repeat) return;
+    if (g.mode === 'read') { if (e.code === 'Escape') closeTerm(); return; }
     if (e.code === 'Escape') pause(g.mode === 'play');
     if (g.mode !== 'play') return;
     if (e.code === 'KeyE') use();
@@ -606,6 +632,10 @@
     say('Sua esposa mandou mensagem. Ela não disse "oi", só mandou um boleto e bloqueou o número.');
     say('A porta emperrou. O procedimento oficial é chutar três vezes.');
   });
+  $('term-text').addEventListener('scroll', checkRead);
+  setInterval(() => { if (g.mode === 'read') checkRead(); }, 500);
+  $('btn-sign').addEventListener('click', () => { closeTerm(); signPaper(); });
+  $('btn-term-close').addEventListener('click', () => { $('btn-term-close').blur(); closeTerm(); });
   $('btn-resume').addEventListener('click', () => { $('btn-resume').blur(); pause(false); });
   $('btn-restart').addEventListener('click', () => location.reload());
   $('btn-again').addEventListener('click', () => location.reload());
