@@ -33,6 +33,22 @@ const Story = {
       'O abaixo-assinado que o carteiro carrega tem 312 assinaturas. São todas dele. Mas o regulamento não exige pessoas diferentes. Eu conferi. Tive onze anos.',
       'Com todas as cartas na mão, dá para pedir mais que uma demissão. Dá para pedir GREVE.',
       'Artigo 9: prédio também é trabalhador.'] },
+    { id: 'l7', at: [-6.5, 6, -142.8], title: 'CARTA EXTRAVIADA 7', sub: 'Diário do estagiário · dia 1, acho', body: [
+      'Entrei no buraco azul às 14h. Saí do laranja às 14h de ontem. Encontrei comigo mesmo no corredor. Ele disse que ia dar uma olhada no buraco. Eu não o impedi, porque eu não lembrava de ter sido impedido.',
+      'Ninguém notou que sumi. Ninguém notou que voltei. Me deram um crachá maior.',
+      'Estou com a chave do banheiro. Pretendo devolver amanhã.'] },
+    { id: 'l8', at: [7.5, 3, -183.5], title: 'CARTA EXTRAVIADA 8', sub: 'Roteiro de ligação · uso interno', body: [
+      'PASSO 1: pergunte se é o titular. PASSO 2: lamente. PASSO 3: ofereça.',
+      'Se o cliente disser que o carteiro Valdir ainda deve uma carta, transfira para a Gerência Regional. NÃO confirme que a carta existe. NÃO confirme que o carteiro existe.',
+      'Anotação à mão: "ela me perguntou dele de novo hoje. Eu disse que a ligação estava ruim. A ligação estava ótima. — Dóris"'] },
+    { id: 'l9', at: [-11.5, 8, -270.8], title: 'CARTA EXTRAVIADA 9', sub: 'Planilha de metas da Regional', body: [
+      'Meta de encomendas perdidas: 40%. Resultado: 97%. Parabéns a todos os envolvidos e aos não envolvidos.',
+      'Cada pacote perdido abre um buraco. Cada buraco vale uma patente. Entregar dá prejuízo. O único funcionário que ainda entregava era o 0002.',
+      'Por isso ele foi suspenso. A carta foi só a desculpa. — G.'] },
+    { id: 'l10', at: [-7.5, 0, -324], title: 'CARTA EXTRAVIADA 10', sub: 'Protocolo encerrado sem solução', body: [
+      'Reclamante: Valdir Pavio, 1998. Assunto: a campainha do guichê 1 não funciona e a atendente parece triste.',
+      'Resposta da empresa: a campainha foi removida.',
+      'Observação da atendente: foi a única reclamação em onze anos que falava de mim. Guardei. Por favor, não resolvam.'] },
   ],
   last: { title: 'A ÚLTIMA CARTA', sub: 'Estava no forro do sobretudo. O tempo todo.', body: [
     'À diretoria da Bostal. Assunto: minha demissão.',
@@ -54,6 +70,22 @@ const Story = {
       ['Na fila, senhora. Depois da senhora.', 'Que educado. Estou aqui desde o Plano Real. Não me arrependo de nada, só de tudo.'],
       ['As duas coisas. É pacote promocional.', 'Ah, então o senhor é cliente antigo.'],
       ['EU ERA CARTEIRO! EU SEI O QUE É ESPERAR!', 'Carteiro? Então é o senhor! Cadê o meu liquidificador?!']] },
+    basement: { q: 'Uma pergunta técnica: você trabalhou aqui embaixo vinte e dois anos. Do que sente falta?', a: [
+      ['Das cartas escritas à mão. Dava para saber se a pessoa chorou.', 'Dava. Eu carimbava em volta das manchas.'],
+      ['Do elevador. Ele também vivia parado.', 'O elevador pediu aposentadoria. Foi negada.'],
+      ['DE NADA! EU SONHO COM FITA ADESIVA!', 'Eu também. Não deveria sonhar. Abri um chamado sobre isso.']] },
+    hub: { q: 'Essas pessoas vão perguntar por que demorou. O que você vai dizer?', a: [
+      ['A verdade. Que eu sinto muito.', 'Isso não está no roteiro de atendimento. Estou tirando o roteiro da tela.'],
+      ['Que teve trânsito. Trinta anos de trânsito.', 'Plausível. Eu confirmo, se perguntarem.'],
+      ['QUE A CULPA É SUA!', 'É. Em parte. Eu dizia que o guichê era outro. Sempre era outro.']] },
+    boss: { who: 'GERENTE', q: 'Você tem dez segundos para justificar a sua existência nesta regional.', a: [
+      ['Vim entregar uma carta. Só isso. Com licença.', 'Educado. Vou demitir você com carinho.'],
+      ['Preciso de dez segundos só para achar a sua.', 'Isso foi uma piada? Humor exige aprovação em três vias.'],
+      ['EU VOU TE DEVOLVER AO REMETENTE!', 'Agressivo! Proativo! Quase te promovo! Quase!']] },
+    intern: { who: 'GERENTE', q: 'Por que você INSISTE? Eu subi na vida justamente parando de me importar!', a: [
+      ['E está feliz aí em cima, rapaz?', '... A pergunta não consta na pauta.'],
+      ['Alguém tem que trabalhar para você ter o que gerenciar.', 'Isso é... tecnicamente o organograma.'],
+      ['PORQUE EU NÃO SEI FAZER OUTRA COISA!', 'Nem eu! NEM EU, VALDIR!']] },
     stamps: { q: 'Valdir... posso te chamar de Valdir? Por que você ainda entrega as coisas, se ninguém agradece?', a: [
       ['Porque alguém do outro lado está esperando.', '... Não tenho resposta cadastrada para isso. Um momento.'],
       ['Pelo plano odontológico.', 'Você não tem plano odontológico. Nem eu tenho dentes. Estamos quites.'],
@@ -95,6 +127,10 @@ const Story = {
     fly: ['Olha, sem escala.', 'Encomenda expressa. Frágil. Sem seguro.', 'ENTREGA EXPREEEESSA!'],
     meeting: ['Isso podia ter sido um e-mail.', 'Isso podia ter sido nada.', 'ISSO PODIA TER SIDO UM SILÊNCIO!'],
     incinerate: ['Desculpa, caixa.', 'Ele me olhou estranho.', 'QUEIMA, CUBO, QUEIMA!'],
+    call: ['Não, obrigado. Não. Não. Obrigado. Não.', 'Eu nem tenho telefone! COMO vocês ligam?', 'TIRA MEU NOME DESSA LISTA!'],
+    career: ['Mais responsabilidade. Que presente.', 'Reunião para marcar reunião. Cheguei ao topo.', 'EU QUERO MEU CARGO DE BAIXO DE VOLTA!'],
+    late: ['Quase. Quase não paga boleto.', 'Atrasado em três lugares. Recorde pessoal.', 'O TEMPO É QUE SE ADIANTOU!'],
+    sac: ['Tudo bem. Do começo. De novo.', 'Eu só queria falar com uma pessoa.', 'ATENDENTE! ATENDENTE! A-TEN-DEN-TE!'],
     idle: ['...', 'Tô pensando. É de graça ainda?', 'TÔ PARADO PORQUE EU QUERO!'],
   },
 

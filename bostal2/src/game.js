@@ -50,9 +50,11 @@
   ];
   const done = { consent: false, milk: false, cube: true, petition: false, stamps: false };
   function drawTasks() {
-    $('tasks').innerHTML = TASKS.filter(([k]) => k !== 'stamps' || g.petition).map(([k, t]) => `<li class="${done[k] ? 'done' : ''}">[${done[k] ? 'x' : ' '}] ${t}</li>`).join('');
+    const goals = chapter.goals();
+    if (goals) $('tasks').innerHTML = goals.map((t) => `<li>${t}</li>`).join('');
+    else $('tasks').innerHTML = TASKS.filter(([k]) => k !== 'stamps' || g.petition).map(([k, t]) => `<li class="${done[k] ? 'done' : ''}">[${done[k] ? 'x' : ' '}] ${t}</li>`).join('');
     const panic = g.bostal >= 4;
-    $('mood').textContent = `Conduta Bostal: ${g.bostal} · IA em modo ${panic ? 'DESESPERO DE RH' : 'cortesia corporativa'}${office.debt ? ` · Dívida: R$ ${office.debt},00` : ''} · Cartas: ${g.letters.size}/6`;
+    $('mood').textContent = `Conduta Bostal: ${g.bostal} · IA em modo ${panic ? 'DESESPERO DE RH' : 'cortesia corporativa'}${office.debt ? ` · Dívida: R$ ${office.debt},00` : ''} · Cartas: ${g.letters.size}/${Story.letters.length}`;
   }
 
   // ---------- narrador ----------
@@ -91,6 +93,15 @@
   } });
   const trials = Trials.create({ scene, level, portals, player, g, temper, say, once, bostal, burst, flash, shake: (v) => shake(v),
     quiet: () => !speech.queue.length && speech.left <= 0 && !temper.talking, openDoor: (d) => setDoor(d, true), loseLetter: (then) => readLast(then) });
+  const chapter = Chapter.create({ scene, level, portals, player, g, temper, trials, say, once, bostal, burst, flash, shake: (v) => shake(v), respawn: (it) => respawn(it),
+    quiet: () => !speech.queue.length && speech.left <= 0 && !temper.talking, openDoor: (d) => setDoor(d, true), drawTasks: () => drawTasks(), look: () => look(), eye: () => eye(),
+    setSpawn: (p) => { g.spawn = p; }, toSpawn: () => toSpawn(), card, meter });
+  function card(sub, title) {
+    const el = $('card').cloneNode(true); // recria o elemento para repetir a animação
+    $('card').replaceWith(el); $('card-sub').textContent = sub; $('card-title').textContent = title; el.hidden = false;
+  }
+  let meterOff = 0;
+  function meter(name, v) { $('meter').hidden = v <= 0.01; $('meter-name').textContent = name; $('meter-fill').style.width = `${v * 100}%`; meterOff = g.time + 0.2; }
   const office = Office.create({ temper, scene, level, portals, player, g, say, once, bostal, burst, flash, done,
     shake: (v) => shake(v), drawTasks: () => drawTasks(), openDoor: (d) => setDoor(d, true) });
 
@@ -119,7 +130,7 @@
 
   // ---------- física ----------
   function overlaps(b, s) {
-    return s.on && b.pos.x + b.hw > s.min.x && b.pos.x - b.hw < s.max.x && b.pos.y + b.h > s.min.y && b.pos.y < s.max.y && b.pos.z + b.hw > s.min.z && b.pos.z - b.hw < s.max.z;
+    return s.on && !s.ghost && b.pos.x + b.hw > s.min.x && b.pos.x - b.hw < s.max.x && b.pos.y + b.h > s.min.y && b.pos.y < s.max.y && b.pos.z + b.hw > s.min.z && b.pos.z - b.hw < s.max.z;
   }
   function move(b, dt) {
     b.ground = false;
@@ -188,6 +199,8 @@
     const near = (v, d = 2.2) => Math.hypot(p.x - v.x, p.z - v.z) < d && Math.abs(p.y - v.y) < 1.8;
     const counter = office.target();
     if (g.held?.id === 'stamp' && counter) return counter;
+    const task = chapter.target(near);
+    if (task) return task;
     if (g.held) return { text: `soltar ${g.held.name}`, run: drop };
     if (counter) return counter;
     const trial = trials.target(near);
@@ -197,9 +210,11 @@
     if (!level.cellDoor.open && near({ x: 0, y: 0, z: 0 })) return { text: `chutar a porta emperrada (${g.kicks}/3)`, run: kick };
     if (!g.signed && near(level.consent)) return { text: 'ver o termo', run: openTerm };
     if (!g.gun && near(level.gun.position)) return { text: 'pegar a Arma de Portais', run: takeGun };
-    for (const it of level.items) {
-      if (!it.gone && near(it.pos, 1.7) && Math.abs(p.y - it.pos.y) < 1.2) return { text: it.id === 'milk' ? 'pegar o leite' : `carregar ${it.name}`, run: () => pick(it) };
-    }
+    // Com vários objetos por perto, vale o que está mais no centro do olhar.
+    const dir = look(), from = eye();
+    const aimed = (o) => o.pos.clone().setY(o.pos.y + o.h / 2).sub(from).normalize().dot(dir);
+    const it = level.items.filter((o) => !o.gone && near(o.pos, 1.9) && Math.abs(p.y - o.pos.y) < 1.2).sort((a, b) => aimed(b) - aimed(a))[0];
+    if (it) return { text: it.id === 'milk' ? 'pegar o leite' : `carregar ${it.name}`, run: () => pick(it) };
     if (near(level.npc.position, 1.8) && !g.loop) return { text: 'ouvir reclamação', run: rant };
     if (g.ticket < 0 && !g.queueDone && near(level.ticket)) return { text: 'retirar senha', run: takeTicket };
     if (!g.petition && near({ x: -1.9, y: 0, z: -77 })) return { text: 'entregar o abaixo-assinado', run: deliver };
@@ -222,7 +237,7 @@
     const dir = look().setY(0).normalize(), surge = temper.st.surge, p = player.pos;
     const front = (x, z, r) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); return d < r && (d < 0.5 || (dx * dir.x + dz * dir.z) / d > 0.45); };
     const thud = (v = 0.15) => { Sfx.play.kick(); shake(v); };
-    const hit = [...trials.kickables(), ...queueKick()].find((k) => front(k.x, k.z, k.r));
+    const hit = [...trials.kickables(), ...chapter.kickables(), ...queueKick()].find((k) => front(k.x, k.z, k.r));
     if (hit) { thud(0.25); hit.run(surge); return; }
     const it = level.items.find((i) => !i.gone && !i.held && Math.abs(i.pos.y - p.y) < 1.2 && front(i.pos.x, i.pos.z, 1.9));
     if (it) { thud(); it.vel.copy(dir).multiplyScalar(surge ? 14 : 8); it.vel.y = surge ? 6 : 3.5; it.pos.y += 0.05; if (it.id === 'cube') say('O cubo sentiu isso. O cubo sente tudo.', 'IA', { now: true }); return; }
@@ -272,6 +287,10 @@
     l3: ['Uma carta. Seiscentas e catorze mil, e eles lembram de UMA.', 'Eu também lembro de uma. Continue andando, Valdir.'],
     l4: ['Então a carta que eu não entreguei era... ah, não.', 'Era a minha. Eu ia te contar depois do almoço.'],
     l5: ['Ela pagou meu seguro. Isso é a coisa mais romântica que já me cobraram.', 'Trinta anos de correspondência e ninguém nunca me escreveu às quintas.'],
+    l7: ['O estagiário! Gersinho. Ele carregava o almoço dele E o meu.', 'Ele ainda carrega. Agora são planilhas.'],
+    l8: ['Você perguntava por mim?', 'Eu perguntava pela carta. ... E por você. A ligação está ruim. Alô?'],
+    l9: ['Então não foi a carta. Foi porque eu ENTREGAVA.', 'Você era um erro na planilha, Valdir. O melhor deles.'],
+    l10: ['Você guardou a minha reclamação.', 'Era bem escrita. Duas vírgulas erradas. Não mexi em nenhuma.'],
     l6: ['Trezentas e doze assinaturas minhas. Eu tinha muito tempo no ônibus.', 'Você leu. Ótimo. Não faça barulho. As paredes sou eu.'],
   };
   function readLetter(l) {
@@ -350,6 +369,7 @@
     }
     g.held = it; it.held = true;
     if (it.id === 'cube') once('cube', 'Esse é o Cubo de Companhia. Ele não fala, não vota e mesmo assim tem mais benefícios que você.');
+    else if (it.clue) say(it.clue, 'ETIQUETA', { now: true });
     else if (it.id === 'stamp') once('stamp', 'O Carimbo do Chefe. Quem carimba a si mesmo tem advogado ou não tem vergonha. Vá até um guichê.');
     else once('ext', 'Isso é propriedade do RH. Roubo? Não. "Realocação informal de ativos".');
   }
@@ -441,7 +461,7 @@
   function updateItems(dt) {
     let weight = null;
     for (const it of level.items) {
-      if (it.gone) continue;
+      if (it.gone || (!it.held && Math.abs(it.pos.z - player.pos.z) > 42)) continue;
       if (it.held) {
         const front = eye().addScaledVector(look(), 1.1);
         it.mesh.position.set(front.x, front.y - it.h / 2 - 0.15, front.z);
@@ -513,14 +533,13 @@
       g.fovKick = 14; Sfx.play.warp(); flash(hit.to === portals.list[0] ? '#27a7ff' : '#ff8a1e', 0.35);
     }
     if (player.pos.y < -2.4) {
-      const r = ROOMS[g.room];
-      player.pos.set(...r.spawn); player.vel.set(0, 0, 0); g.yaw = 0; portals.clear();
+      toSpawn(); portals.clear();
       Sfx.play.splash(); flash('#3a1d0c', 1); temper.react('coffee', 14, { now: true });
       once('coffee', 'Resgatado do café. A toalha será descontada. Lembre-se: quanto mais alta a queda, mais longe o arremesso.');
     }
 
     g.idle = moving || g.held ? 0 : g.idle + dt;
-    if (g.idle > 14 && !temper.talking && g.room < 8 && speech.left <= 0 && g.ticket < 0) {
+    if (g.idle > 14 && !temper.talking && g.room < 16 && speech.left <= 0 && g.ticket < 0) {
       const lines = ['Você está encarando a parede. Ela também está desconfortável.', 'Esse silêncio está sendo cobrado como hora extra. Não para você.', 'Tudo bem ficar parado. É exatamente o que o seu chefe faz.'];
       say(lines[(g.idles = (g.idles || 0) + 1) % lines.length]);
       temper.react('idle');
@@ -534,6 +553,8 @@
     office.update(dt);
     temper.update(dt, { noise: trials.noise() });
     trials.update(dt);
+    chapter.update(dt);
+    if (g.time > meterOff) $('meter').hidden = true;
     updateRooms(dt);
     g.wake = Math.max(0, g.wake - dt);
     if (leg.active && g.kickDoor) {
@@ -576,7 +597,7 @@
     level.core.lookAt(p.x, 1.6, p.z);
     for (const f of level.flames) { f.scale.y = 0.8 + Math.random() * 0.5; f.position.y = 0.55 * f.scale.y; }
     level.dog.lookAt(p.x, 0, p.z);
-    if (!g.outside && p.z < -136.6) {
+    if (!g.outside && p.z < -376.6) {
       g.outside = true; flash('#27a7ff', 1); Sfx.play.warp(); portals.clear(); scene.background.setHex(0x3a0f08);
       say({ demissao: 'Bem-vindo ao mundo exterior. Continua em chamas. Vou ligar para os bombeiros. Era só isso que faltava: eu desocupada.', promocao: 'Esse é o seu antigo bairro. Olhe bem. Seu intervalo acaba em doze segundos.', greve: 'O bairro. Em chamas, mas agora com representação sindical.' }[g.ending] || 'Continua em chamas, como você deixou.', 'IA', { now: true });
       say('A Sônia disse quintas. Hoje é quinta?', 'VALDIR');
@@ -585,7 +606,7 @@
       g.bark = (g.bark || 1) - dt;
       if (g.bark <= 0) { Sfx.play.bark(); g.bark = 2 + Math.random() * 2; }
       if (Math.random() < 0.15) Sfx.play.crackle();
-      if (p.z < -151.5) finish();
+      if (p.z < -391.5) finish();
     }
   }
 
@@ -596,12 +617,12 @@
     const end = Story.endings[g.ending] || Story.endings.demissao, [tone, toneText] = temper.profile();
     $('end-title').textContent = end.title;
     $('end-text').textContent = end.text;
-    const names = { cube: 'Cubo', pit: 'Vão', meet: 'Reunião', queue: 'Fila', office: 'Repartição', mood: 'Clima' };
+    const names = { cube: 'Cubo', pit: 'Vão', meet: 'Reunião', queue: 'Fila', office: 'Repartição', mood: 'Clima', ...Object.fromEntries(Chapter.defs.map((d) => [d.key, d.name.toLowerCase().replace(/^./, (x) => x.toUpperCase())])) };
     const rows = [
       `Laudo do RH: ${tone}. ${toneText}`,
       Object.entries(names).map(([k, n]) => `${n}: ${g.how[k] === 'bostal' ? 'jeito Bostal' : 'jeito certo'}`).join(' · '),
-      `Surtos: ${temper.st.surges} · Cartas: ${g.letters.size}/6 · Conduta Bostal: ${g.bostal} · Dívida: R$ ${office.debt},00 · Leite: ${done.milk ? 'sim' : 'esqueceu'} · Cubo: ${done.cube ? 'vivo' : 'incinerado'}`,
-      g.letters.size < 6 ? 'Há um terceiro final para quem acha as seis cartas.' : '',
+      `Tempo de expediente: ${Math.floor(g.time / 60)} min ${String(Math.floor(g.time % 60)).padStart(2, '0')} s · Surtos: ${temper.st.surges} · Cartas: ${g.letters.size}/${Story.letters.length} · Conduta Bostal: ${g.bostal} · Dívida: R$ ${office.debt},00 · Leite: ${done.milk ? 'sim' : 'esqueceu'} · Cubo: ${done.cube ? 'vivo' : 'incinerado'}`,
+      g.letters.size < Story.letters.length ? 'Há um terceiro final para quem acha todas as cartas.' : '',
     ];
     $('report').replaceChildren(...rows.filter(Boolean).map((t) => { const e = document.createElement('div'); e.textContent = t; return e; }));
     $('end').hidden = false; $('hud').hidden = true;
@@ -622,21 +643,29 @@
     { z: -66, spawn: [0, 0, -67.3], cat: [4, 0, -78] },
     { z: -80, spawn: [0, 0, -81.3], cat: [3, 0, -84] },
     { z: -104, spawn: [0, 0, -105.3], cat: [-5.5, 0, -110.5] },
-    { z: -120, spawn: [0, 0, -121.3], cat: [3.5, 0, -124] },
-    { z: -136, spawn: [0, 0, -137.3], cat: [-1.3, 0, -148.5] },
+    ...level.chapter.map(({ def }, i) => ({ z: def.from, spawn: [0, 0, def.from - 1.3], cat: [[-3, 0, 3], [-5, 0, 2], [-8.5, 0, 3], [-6, 0, 2.5], [3, 0, 4], [-4, 0, 3], [-8, 0, 2.5], [12, 0, 3]][i].map((v, a) => (a === 2 ? def.from - v : v)) })),
+    { z: -360, spawn: [0, 0, -361.3], cat: [3.5, 0, -364] },
+    { z: -376, spawn: [0, 0, -377.3], cat: [-1.3, 0, -388.5] },
   ];
-  const DOORS = ['cellDoor', 'hallDoor', 'testDoor', 'pitDoor', 'meetDoor', 'exitDoor', 'officeDoor', 'moodDoor', 'dorisDoor'];
+  const DOORS = [...['cellDoor', 'hallDoor', 'testDoor', 'pitDoor', 'meetDoor', 'exitDoor', 'officeDoor', 'moodDoor'].map((k) => level[k]), ...level.chapter.map((r) => r.door), level.dorisDoor];
+  const DORIS = ROOMS.length - 2;
+  function toSpawn() { player.pos.set(...(g.spawn || ROOMS[g.room].spawn)); player.vel.set(0, 0, 0); g.yaw = 0; g.pitch = 0; }
   const SAVE = 'bostal2-save';
 
   const lights = Array.from({ length: 4 }, () => { const l = new T.PointLight(0xffffff, 0, 16); scene.add(l); return l; });
   const fixed = [...new Set([...level.solids.map((s) => s.mesh), ...scene.children.filter((c) => c.isMesh)])].filter(Boolean);
   level.cat.position.set(3.3, 0, -8.8);
+  const actors = scene.children.filter((c) => c.isGroup && !portals.list.some((p) => p.group === c));
   let cullIn = 0;
   function updateLights() {
     const near = level.lamps.map((l) => ({ l, d: l.pos.distanceTo(player.pos) + (l.pos.z > player.pos.z + 3 ? 5 : 0) })).sort((a, b) => a.d - b.d);
     lights.forEach((p, i) => { const { l } = near[i]; p.position.copy(l.pos); p.color.copy(l.color); p.intensity = l.i * 1.15; p.distance = l.dist; });
     // O que está a mais de duas salas de distância não é desenhado.
     for (const m of fixed) { if (Math.abs(m.position.z - player.pos.z) < 46) m.layers.enable(0); else m.layers.disable(0); }
+    for (const q of actors) {
+      const near = Math.abs(q.position.z - player.pos.z) < 46;
+      if (near !== q.userData.near) { q.userData.near = near; q.traverse((o) => { if (near) o.layers.enable(0); else o.layers.disable(0); }); }
+    }
   }
 
   function updateRooms(dt) {
@@ -653,34 +682,39 @@
     if (r !== g.room) enterRoom(r);
   }
   function enterRoom(r) {
-    g.room = r;
+    g.room = r; g.spawn = null;
     if (r > 1) portals.clear(); // cada porta tem um detector que fecha os portais
     if (g.held && r > 2) {
       const it = g.held; it.held = false; g.held = null; respawn(it);
       once('confiscate', 'O detector da porta confiscou o objeto. Patrimônio não passeia.');
     }
     if (ROOMS[r].cat) level.cat.position.set(...ROOMS[r].cat);
-    if (r <= g.maxRoom) return;
+    const fresh = r > g.maxRoom;
+    // Não deixa a conversa da sala anterior atrasar a apresentação da próxima.
+    if (fresh) speech.queue = speech.queue.filter((q, i, all) => q.opts.then || i >= all.length - 2);
+    chapter.enter(r, fresh);
+    drawTasks();
+    if (!fresh) return;
     g.maxRoom = r;
     if (r === 3) { once('pit', 'Teste 02. Olhe para cima: a varanda. Entre nela por portal, abra um portal no chão e outro bem alto na parede atrás de você. Depois, pule.'); temper.converse('pit'); }
     if (r === 4) once('meet', 'Teste 03. O ponteiro laser precisa acordar o diretor. O laser atravessa portais. O palestrante, em tese, não.');
     if (r === 7) once('mood', 'Teste 04. Clima organizacional. Fique calmo no tapete. Três coaches vão ajudar, ou seja, atrapalhar.');
-    if (r === 8) { once('doris', 'Você chegou. Esta sou eu. Não repare na bagunça, são trinta anos de cartas que ninguém veio buscar.'); say('Procura no forro do sobretudo, Valdir. Onde você guardava as balas.'); }
-    if (r < 9) save(); // o último ponto de retorno é a sala da Dóris
+    if (r === DORIS) { once('doris', 'Você chegou. Esta sou eu. Não repare na bagunça, são trinta anos de cartas que ninguém veio buscar.'); say('Procura no forro do sobretudo, Valdir. Onde você guardava as balas.'); }
+    if (r <= DORIS) save(); // o último ponto de retorno é a sala da Dóris
   }
 
   function save() {
     try {
-      localStorage.setItem(SAVE, JSON.stringify({ v: 1, room: g.room, done, bostal: g.bostal, how: g.how, solution: g.solution, letters: [...g.letters],
+      localStorage.setItem(SAVE, JSON.stringify({ v: 1, time: g.time, room: g.room, done, bostal: g.bostal, how: g.how, solution: g.solution, letters: [...g.letters],
         said: Object.keys(g.said), temper: temper.st.value, tones: temper.st.tones, surges: temper.st.surges, debt: office.debt, stolen: office.stolen, kicks: g.kicks }));
     } catch (e) { /* sem armazenamento: joga sem salvar */ }
   }
   function load() {
-    try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.v === 1 && ROOMS[d.room] && d.room < 9 ? d : null; } catch (e) { return null; }
+    try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.v === 1 && ROOMS[d.room] && d.room <= DORIS ? d : null; } catch (e) { return null; }
   }
   function restore(d) {
     const r = d.room;
-    DOORS.slice(0, r).forEach((k) => { const s = level[k]; s.open = true; s.on = false; s.mesh.visible = false; });
+    DOORS.slice(0, r).forEach((s) => { s.open = true; s.on = false; s.mesh.visible = false; });
     Object.assign(done, d.done); Object.assign(g.how, d.how);
     d.said.forEach((k) => { g.said[k] = true; });
     d.letters.forEach((id) => g.letters.add(id));
@@ -692,9 +726,10 @@
     if (done.milk) { const m = level.items.find((i) => i.id === 'milk'); m.gone = true; m.mesh.visible = false; }
     if (g.queueDone) level.queue.forEach((q) => { q.solid.on = false; q.mesh.visible = false; });
     office.restore(d.debt, d.stolen);
-    g.room = g.maxRoom = r; g.wake = 0;
+    g.room = g.maxRoom = r; g.wake = 0; g.time = d.time || 0;
     if (ROOMS[r].cat) level.cat.position.set(...ROOMS[r].cat);
-    player.pos.set(...ROOMS[r].spawn); g.yaw = 0;
+    toSpawn();
+    if (level.chapter.some((R) => R.index === r)) chapter.enter(r, true);
     drawTasks();
   }
 
@@ -890,8 +925,8 @@
   $('btn-again').addEventListener('click', wipe);
   $('btn-checkpoint').addEventListener('click', () => {
     $('btn-checkpoint').blur();
-    player.pos.set(...ROOMS[g.room].spawn); player.vel.set(0, 0, 0); g.yaw = 0; portals.clear();
-    for (const it of level.items) if (!it.gone && !it.held && it.id !== 'milk' && !g.solution) respawn(it);
+    toSpawn(); portals.clear();
+    for (const it of level.items) if (!it.gone && !it.held && it.id !== 'milk' && (it.clue || !g.solution)) respawn(it);
     pause(false);
   });
 
@@ -900,5 +935,5 @@
   requestAnimationFrame(frame);
 
   // Ganchos usados pelo teste automatizado.
-  window.__bostal = { temper, trials, freeKick, closePaper, restore, save, office, g, player, level, portals, shoot, use, update, draw, keys, target };
+  window.__bostal = { temper, trials, chapter, ROOMS, freeKick, closePaper, restore, save, office, g, player, level, portals, shoot, use, update, draw, keys, target };
 })();

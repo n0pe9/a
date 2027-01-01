@@ -40,6 +40,11 @@ button:hover { border-color: #27a7ff; }
 #pads button { height: 54px; font-size: 14px; padding: 0; background: rgba(10,16,24,.6); }
 #pads [data-pad=blue] { border-color: #27a7ff; } #pads [data-pad=orange] { border-color: #ff8a1e; }
 
+#meter { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); width: 220px; text-align: center; font-size: 12px; font-weight: 700; text-shadow: 0 0 4px #000; }
+#meter div { height: 10px; background: rgba(0,0,0,.6); border: 1px solid #fff; } #meter i { display: block; height: 100%; width: 0; background: #ff8a1e; }
+#card { position: fixed; left: 0; right: 0; top: 30%; padding: 18px; text-align: center; background: linear-gradient(90deg, transparent, rgba(0,0,0,.8) 25% 75%, transparent); pointer-events: none; animation: card 4.5s both; }
+#card small { display: block; letter-spacing: 3px; color: #ffd400; } #card b { font: 900 clamp(26px, 6vw, 54px)/1.1 Impact, "Arial Black", sans-serif; text-shadow: -3px 0 #27a7ff, 3px 0 #ff8a1e; }
+@keyframes card { 0% { opacity: 0; transform: translateX(-40px); } 12%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(40px); } }
 #rage { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse, transparent 45%, rgba(190,10,0,.8)); }
 #lids i { position: fixed; left: -5%; width: 110%; height: 52%; background: #000; z-index: 3; pointer-events: none; }
 #lids i:first-child { top: 0; animation: lid-up 4s forwards; } #lids i:last-child { bottom: 0; animation: lid-down 4s forwards; }
@@ -70,3 +75,5 @@ body.touch #talk { left: 200px; right: auto; transform: none; top: 92px; bottom:
 body.touch #talk button { padding: 6px 10px; font-size: 12px; }
 @media (orientation: portrait) { body.touch #talk { left: 8px; top: 190px; width: calc(100vw - 16px); } body.touch #sub { top: 150px; width: calc(100vw - 16px); } body.touch #stick { left: 12px; bottom: 170px; } }
 #sub em.valdir { color: #ffb454; }
+body.touch #meter { width: 120px; font-size: 10px; left: 47%; }
+body.touch #card { top: 26%; padding: 8px; } body.touch #card b { font-size: 30px; }

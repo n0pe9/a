@@ -48,7 +48,7 @@ const Portals = (() => {
     let floor = null;
     for (const s of solids) {
       if (!s.on || probe.x < s.min.x || probe.x > s.max.x || probe.z < s.min.z || probe.z > s.max.z) continue;
-      if (s.max.y <= y && s.max.y >= y - H / 2 - 0.6 && (floor === null || s.max.y > floor)) floor = s.max.y;
+      if (s.max.y <= y && s.max.y >= y - H / 2 - 1.1 && (floor === null || s.max.y > floor)) floor = s.max.y;
     }
     if (floor !== null) y = floor + H / 2 + 0.01;
     c.y = y;

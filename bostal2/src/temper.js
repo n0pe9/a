@@ -78,7 +78,7 @@ const Temper = (() => {
     function profile() {
       // Conta o que ele respondeu e também o que ele fez.
       const rude = Object.values(g.how).filter((v) => v === 'bostal').length;
-      const score = { ...st.tones, rage: st.tones.rage + st.surges + rude * 0.5, calm: st.tones.calm + (6 - rude) * 0.25 };
+      const score = { ...st.tones, rage: st.tones.rage + st.surges + rude * 0.5, calm: st.tones.calm + (Object.keys(g.how).length - rude) * 0.25 };
       return Story.tones[Object.entries(score).sort((a, b) => b[1] - a[1])[0][0]];
     }
 

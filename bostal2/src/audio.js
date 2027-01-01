@@ -55,6 +55,8 @@ const Sfx = (() => {
     splash: () => { noise(0.6, 700, 0.5); tone(240, 60, 0.3, 'sine', 0.3); },
     purr: () => { for (let i = 0; i < 8; i++) tone(48, 40, 0.07, 'sawtooth', 0.14, i * 0.09); },
     glass: () => { noise(0.5, 5200, 0.45, 'highpass'); tone(2100, 900, 0.25, 'triangle', 0.12); },
+    tick: () => tone(1250, 1100, 0.04, 'square', 0.08),
+    warn: () => { tone(420, 420, 0.1, 'square', 0.14); tone(420, 420, 0.1, 'square', 0.14, 0.18); },
     crackle: () => noise(0.05, 3000, 0.12, 'highpass'),
   };
 

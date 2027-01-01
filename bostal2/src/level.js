@@ -214,7 +214,7 @@ const Level = (() => {
     L.printer = new T.Vector3(7.4, 1.8, -83);
     });
 
-    section(-68, () => {
+    section(-308, () => {
     // 6. Subúrbio em chamas
     box(-4.5, -0.5, -88, 4.5, 0, -68, 'dark');
     box(-4.5, 0, -88, -4, 5, -68.25, 'brick'); box(4, 0, -88, 4.5, 5, -68.25, 'brick');
@@ -243,13 +243,17 @@ const Level = (() => {
 
     });
 
-    Rooms.build({ scene, L, box, doorWall, room, lamp, sign, mesh, mat, person, canvasTex });
+    L.extraItems = [];
+    const kit = { scene, L, box, doorWall, room, lamp, sign, mesh, raw: mesh, mat, person, canvasTex, label, item, section, solids };
+    Rooms.build(kit);
+    Chapter.build(kit);
 
     L.items = [
       item('cube', 'Cubo de Companhia', makeCube(), -6.5, 4, -27.5, 0.35, 0.7, scene),
       item('extinguisher', 'extintor do RH', makeExtinguisher(), 6.8, 3, -28.5, 0.2, 0.7, scene),
       item('milk', 'leite', makeMilk(), -5, 4, -24.5, 0.15, 0.4, scene),
       item('stamp', 'Carimbo do Chefe', makeStamp(), 7.5, 4, -101.5, 0.18, 0.45, scene),
+      ...L.extraItems,
     ];
     return L;
   }

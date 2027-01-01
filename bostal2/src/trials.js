@@ -38,8 +38,9 @@ const Trials = (() => {
       m.visible = false; scene.add(m); return m;
     });
     const flip = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI);
-    function trace() {
-      let from = level.beamFrom.clone(), dir = new T.Vector3(1, 0, 0), end = null;
+    const hideBeams = () => beams.forEach((b) => { b.visible = false; });
+    function trace(origin) {
+      let from = origin.clone(), dir = new T.Vector3(1, 0, 0), end = null;
       beams.forEach((b) => { b.visible = false; });
       for (const beam of beams) {
         const hit = Portals.raycast(level.solids, from, dir, { passGlass: true });
@@ -86,7 +87,7 @@ const Trials = (() => {
       sp.rotation.y = Math.sin(g.time) * 0.4;
       st.spoke -= dt;
       if (st.spoke <= 0) { st.spoke = 13; if (ctx.quiet()) say(['Como vocês podem ver no slide que não abriu...', 'Vou ser breve. Parte um de quarenta.', 'Alguém quer fazer uma pergunta que alongue isto?'][Math.floor(g.time / 13) % 3], 'PALESTRANTE'); temper.add(4); }
-      const end = trace();
+      const end = trace(level.beamFrom);
       const lit = end && end.solid === level.receptor;
       level.receptor.mesh.material.emissive.setHex(lit ? 0xff2020 : 0x000000);
       st.lit = lit ? st.lit + dt : 0;
@@ -156,7 +157,7 @@ const Trials = (() => {
         const s = level.speakers.find((q) => q.on && near(q.pos, 2));
         if (s) return { text: 'tirar o coach da tomada', run: () => unplug(s) };
       }
-      if (g.room === 8 && !g.ending && !temper.talking && near({ x: 0, y: 0, z: -129.8 }, 2.6)) {
+      if (g.room === 16 && !g.ending && !temper.talking && near({ x: 0, y: 0, z: -369.8 }, 2.6)) {
         return g.lastLetter ? { text: 'decidir o destino da carta', run: decide } : { text: 'procurar no forro do sobretudo', run: () => loseLetter(decide) };
       }
       return null;
@@ -173,7 +174,7 @@ const Trials = (() => {
 
     function update(dt) { updatePit(dt); updateMeeting(dt); updateMood(dt); updateDoris(); }
 
-    return { update, target, kickables, noise, st };
+    return { trace, hideBeams, update, target, kickables, noise, st };
   }
 
   return { create };

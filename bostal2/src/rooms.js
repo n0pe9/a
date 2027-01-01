@@ -3,7 +3,7 @@ const Rooms = (() => {
   const T = THREE;
 
   function build(kit) {
-    const { scene, L, box, doorWall, room, lamp, sign, mesh, mat, person, canvasTex } = kit;
+    const { scene, L, box, doorWall, room, lamp, sign, mesh, mat, person, canvasTex, section } = kit;
     const glow = (color) => new T.MeshBasicMaterial({ color });
     const scrawl = (lines, x, y, z, ry, w = 3) => {
       const tex = canvasTex(512, 256, (c) => {
@@ -95,7 +95,8 @@ const Rooms = (() => {
     L.needle = new T.Group(); L.needle.position.set(0, -0.1, 0.03); L.dial.add(L.needle);
     mesh(new T.BoxGeometry(0.06, 0.8, 0.02), mat(0x111111), 0, 0.36, 0, L.needle);
 
-    // ---------- Sala da Dóris ----------
+    // ---------- Sala da Dóris (fica depois do capítulo 1) ----------
+    section(-240, () => {
     room(-136, -120, 6, 7, 'dark');
     box(-8.5, 0, -120.2, -6.5, 7, -119.8, 'dark');
     L.dorisDoor = doorWall(-136, 6, 7, 'dark');
@@ -126,6 +127,8 @@ const Rooms = (() => {
     };
     L.setFace(':|');
     scrawl(['ENTREGA', 'EM MÃOS'], -5.98, 2.4, -126, Math.PI / 2);
+
+    });
 
     // ---------- cartas e gato ----------
     const env = canvasTex(128, 84, (c) => { c.fillStyle = '#f6ecd0'; c.fillRect(0, 0, 128, 84); c.strokeStyle = '#a33'; c.lineWidth = 5; c.strokeRect(3, 3, 122, 78); c.beginPath(); c.moveTo(4, 4); c.lineTo(64, 48); c.lineTo(124, 4); c.stroke(); });

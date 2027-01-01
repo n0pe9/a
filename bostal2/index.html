@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>BOSTAL 2</title>
-<meta name="claude:search" content="BOSTAL 2 é um jogo 3D em primeira pessoa, em português, de humor ácido e paródia de quebra-cabeça com portais. Você chuta portas, dispara portais, encara a fila, controla o pavio do carteiro Valdir, junta cartas extraviadas e escolhe entre três finais.">
+<meta name="claude:search" content="BOSTAL 2 é um jogo 3D em primeira pessoa, em português, de humor ácido e paródia de quebra-cabeça com portais. Você chuta portas, dispara portais, encara a fila, controla o pavio do carteiro Valdir, faz entregas, enfrenta o Gerente Regional e escolhe entre três finais.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,6 +19,8 @@
     <div id="fuse"><span id="fuse-name">PAVIO</span><div id="fuse-bar"><i id="fuse-fill"></i></div></div></div>
   <div id="talk" hidden><div id="talk-options"></div></div>
   <div id="prompt"></div>
+  <div id="meter" hidden><span id="meter-name"></span><div><i id="meter-fill"></i></div></div>
+  <div id="card" hidden><small id="card-sub"></small><b id="card-title"></b></div>
   <div id="sub"></div>
   <div id="top">
     <button data-act="voice" id="btn-voice">Voz: sim</button>
@@ -101,6 +103,9 @@
 <script src="src/temper.js"></script>
 <script src="src/rooms.js"></script>
 <script src="src/trials.js"></script>
+<script src="src/chapter.js"></script>
+<script src="src/chapter-a.js"></script>
+<script src="src/chapter-b.js"></script>
 <script src="src/level.js"></script>
 <script src="src/kick.js"></script>
 <script src="src/portals.js"></script>
