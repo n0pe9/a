@@ -60,16 +60,23 @@ const Sfx = (() => {
     crackle: () => noise(0.05, 3000, 0.12, 'highpass'),
   };
 
+  let talking = null;
   function speak(text, { panic = false, whisper = false } = {}) {
     if (!state.voice || state.muted || !window.speechSynthesis) return;
-    speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'pt-BR';
     u.rate = panic ? 1.3 : whisper ? 0.8 : 1.02;
     u.pitch = panic ? 1.5 : whisper ? 0.6 : 0.9;
     u.volume = whisper ? 0.5 : 1;
+    // Só conta como "falando" a voz que de fato começou.
+    u.onstart = () => { talking = u; };
+    u.onend = u.onerror = () => { if (talking === u) talking = null; };
     speechSynthesis.speak(u);
   }
+
+  const speaking = () => !!talking && state.voice && !state.muted && speechSynthesis.speaking;
+  // Pausa segura a fala no meio, sem jogar fora.
+  function pauseVoice(on) { if (on) window.speechSynthesis?.pause(); else window.speechSynthesis?.resume(); }
 
   function setMuted(m) {
     state.muted = m;
@@ -79,8 +86,8 @@ const Sfx = (() => {
 
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden) { ctx.suspend(); window.speechSynthesis?.cancel(); } else ctx.resume();
+    if (document.hidden) { ctx.suspend(); pauseVoice(true); } else { ctx.resume(); pauseVoice(false); }
   });
 
-  return { init, play, speak, setMuted, state };
+  return { init, play, speak, speaking, pauseVoice, setMuted, state };
 })();

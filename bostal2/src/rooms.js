@@ -14,14 +14,6 @@ const Rooms = (() => {
       m.rotation.y = ry;
     };
 
-    // Painel holográfico que desce do teto no saguão.
-    L.holo = mesh(new T.PlaneGeometry(2.6, 1.7), new T.MeshBasicMaterial({ transparent: true, opacity: 0.85, side: T.DoubleSide, depthWrite: false, map: canvasTex(640, 420, (c) => {
-      c.fillStyle = 'rgba(20,110,210,.72)'; c.fillRect(0, 0, 640, 420);
-      c.fillStyle = 'rgba(100,58,22,.6)'; c.beginPath(); c.arc(540, 90, 52, 0, 7); c.arc(590, 150, 18, 0, 7); c.fill();
-      c.fillStyle = '#e4f6ff'; c.font = '30px "Comic Sans MS", cursive';
-      ['AFAZERES DO VOLUNTÁRIO 02', '[ ] Assinar o termo (não adianta ler)', '[ ] Pegar leite na contenção', '[ ] Não incendiar o Cubo (de novo)', '[ ] Entregar o abaixo-assinado', '[ ] Lembrar onde deixou a carta'].forEach((l, i) => c.fillText(l, 24, 56 + i * 62, 590));
-    }) }), 0, 6, -7.6, scene);
-    L.holo.visible = false;
     scrawl(['O VALE-REFEIÇÃO', 'É MENTIRA', '— Vol. 01'], 3.98, 2.2, -7.6, -Math.PI / 2);
 
     // ---------- Teste 02: o vão orçamentário ----------

@@ -22,7 +22,7 @@ const Temper = (() => {
       if (n) add(n);
       if (cool[topic] > g.time) return;
       cool[topic] = g.time + (opts.every || 9);
-      say(Story.valdir[topic][tier()], 'VALDIR', opts);
+      say(Story.valdir[topic][tier()], 'VALDIR', { ...opts, bark: true });
     }
 
     function ask(def, pick, { timeout = 14 } = {}) {
@@ -43,8 +43,8 @@ const Temper = (() => {
       say(def.q, def.who || 'IA', { then: () => ask(def, (i) => {
         const tone = ['calm', 'sarc', 'rage'][i];
         st.tones[tone]++; add([-12, 2, 24][i]);
-        say(def.a[i][0], 'VALDIR', { now: true });
-        say(def.a[i][1], def.who || 'IA');
+        say(def.a[i][0], 'VALDIR', { reply: true });
+        say(def.a[i][1], def.who || 'IA', { reply: true });
       }) });
     }
     function choose(i) {

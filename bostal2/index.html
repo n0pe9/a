@@ -15,8 +15,9 @@
 
 <div id="hud" hidden>
   <div id="cross"><i id="dot-a"></i><i id="dot-b"></i></div>
-  <div id="list"><b>AFAZERES ☕</b><ul id="tasks"></ul><div id="mood"></div>
-    <div id="fuse"><span id="fuse-name">PAVIO</span><div id="fuse-bar"><i id="fuse-fill"></i></div></div></div>
+  <div id="fuse"><span id="fuse-name">PAVIO</span><div id="fuse-bar"><i id="fuse-fill"></i></div></div>
+  <div id="bars"><i></i><i></i></div>
+  <div id="toast" hidden></div>
   <div id="talk" hidden><div id="talk-options"></div></div>
   <div id="prompt"></div>
   <div id="meter" hidden><span id="meter-name"></span><div><i id="meter-fill"></i></div></div>
@@ -25,6 +26,7 @@
   <div id="top">
     <button data-act="voice" id="btn-voice">Voz: sim</button>
     <button data-act="mute" id="btn-mute">Som: sim</button>
+    <button data-act="bag">Mochila</button>
     <button data-act="pause">Pausa</button>
   </div>
   <div id="touch" hidden>
@@ -42,7 +44,7 @@
   <p>Valdir Pavio, ex-carteiro, 22 anos de casa. Uma carta não entregue. Pavio curto.</p>
   <button id="btn-continue" hidden>Continuar expediente</button>
   <button id="btn-start">Acordar na caixa</button>
-  <small>PC: WASD anda · Shift corre · Espaço pula · E usa · V chuta · C respira fundo<br>
+  <small>PC: WASD anda · Shift corre · Espaço pula · E usa · V chuta · C respira fundo · Tab abre a mochila<br>
   Clique esquerdo/direito abre portal · R fecha portais · 1, 2, 3 respondem<br>
   Celular: analógico à esquerda, arraste à direita para olhar</small>
 </div>
@@ -53,6 +55,17 @@
   <label><input type="checkbox" id="shake" checked> Tremor de tela</label>
   <button id="btn-checkpoint">Voltar ao início da sala</button>
   <button id="btn-restart">Recomeçar do zero</button>
+</div>
+
+<div id="bag" class="panel" hidden>
+  <div class="paper sheet">
+    <h2>AFAZERES ☕</h2>
+    <ul id="tasks"></ul>
+    <div id="mood"></div>
+    <h3>No bolso</h3>
+    <ul id="pocket"></ul>
+    <div class="paper-actions"><button id="btn-bag-close">Guardar a folha</button></div>
+  </div>
 </div>
 
 <div id="term" class="panel" hidden>
@@ -111,6 +124,7 @@
 <script src="src/kick.js"></script>
 <script src="src/portals.js"></script>
 <script src="src/office.js"></script>
+<script src="src/cine.js"></script>
 <script src="src/game.js"></script>
 </body>
 </html>

@@ -2,12 +2,15 @@
 
 Paródia em 3D, primeira pessoa. Abra `index.html` no navegador; não precisa de servidor nem de instalação.
 
-- PC: WASD anda, Shift corre, Espaço pula, E usa, V chuta, C respira, 1/2/3 respondem, clique esquerdo/direito (ou Q/F) abre portal, R fecha, Esc pausa.
-- Celular: analógico à esquerda, arraste para olhar, botões à direita.
+- PC: WASD anda, Shift corre, Espaço pula, E usa, V chuta, C respira, Tab abre a mochila (folha de afazeres), 1/2/3 respondem, clique esquerdo/direito (ou Q/F) abre portal, R fecha, Esc pausa.
+- Celular: analógico à esquerda, arraste para olhar, botões à direita; a mochila fica no topo.
 
 ## História
 Valdir Pavio, ex-carteiro, foi congelado até lembrar onde deixou a última carta. Dóris, a IA, era a atendente do guichê 1.
 Dez cartas extraviadas contam o resto. São três finais; o da greve exige as dez cartas.
+
+## Conversas
+Nenhuma fala é cortada: elas entram numa fila e tocam até o fim. Numa conversa (duas pessoas, uma pergunta ou um pedido a alguém) entram as tarjas de cinema e o mundo espera. Quando a IA participa, a câmera vai até a tela da sala, onde aparece o holograma dela: uma girafa pixelada de óculos e cartola.
 
 ## Salas (jeito certo / jeito Bostal)
 1. Cubo no botão / extintor do RH no botão
@@ -34,7 +37,7 @@ Vai de 0 a 100. A partir de 80 é surto: o chute quebra vidro e derruba móveis,
 Sobe com recusas, boletos, topadas e respostas explosivas. Desce respirando, fazendo carinho no gato ou respondendo com calma.
 
 ## Arquivos
-`src/story.js` textos · `src/temper.js` pavio e conversas · `src/models.js` personagens e objetos · `src/rooms.js` salas novas · `src/trials.js` testes 2 a 4 e final ·
+`src/story.js` textos · `src/temper.js` pavio e conversas · `src/cine.js` telas, girafa e câmera · `src/models.js` personagens e objetos · `src/rooms.js` salas novas · `src/trials.js` testes 2 a 4 e final ·
 `src/chapter.js` base do capítulo 1 · `src/chapter-a.js` fases 1 a 4 · `src/chapter-b.js` fases 5 a 8 ·
 `src/level.js` cenário base · `src/portals.js` portais · `src/office.js` repartição · `src/kick.js` chute · `src/audio.js` som e voz · `src/game.js` laço, física e salvamento.
 `lib/three.min.js` é o Three.js 0.149 (licença MIT em `lib/LICENSE`).

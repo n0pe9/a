@@ -42,19 +42,19 @@
         : [['IA', 'Cinco entregas. Nenhum extravio. Valdir, isso não acontecia desde... você.'], ['VALDIR', 'Atrasado, mas entregue. Sempre foi o meu lema. Nunca deixaram pôr no uniforme.']]); };
       const give = (p) => {
         const it = c.g.held;
-        if (it.id !== p.want) { c.temper.add(7); Sfx.play.fail(); c.say(`Isso não é meu. ${p.asks}`, p.name, { now: true }); return; }
+        if (it.id !== p.want) { c.temper.add(7); Sfx.play.fail(); c.say(`Isso não é meu. ${p.asks}`, p.name, { talk: true }); return; }
         consume(it); p.done = true; Sfx.play.ok(); c.temper.add(-8); c.burst(p.pos.clone().setY(p.pos.y + 1.4), 0xffe27a, 24);
-        c.say(p.thanks, p.name, { now: true }); finish();
+        c.say(p.thanks, p.name, { talk: true }); finish();
       };
       return {
         always() { for (const p of R.people) if (p.done) p.m.position.y = p.pos.y + Math.abs(Math.sin(c.g.time * 5)) * 0.12; },
         target(near, done) {
           const mine = c.g.held && R.parcels.includes(c.g.held);
           const p = R.people.find((q) => near(q.pos, 2));
-          if (p) return mine && !p.done ? { text: `entregar para: ${p.name}`, run: () => give(p) } : c.g.held ? null : { text: `conversar com ${p.name}`, run: () => c.say(p.done ? 'Obrigado, carteiro. O senhor é o único que veio.' : p.asks, p.name, { now: true }) };
+          if (p) return mine && !p.done ? { text: `entregar para: ${p.name}`, run: () => give(p) } : c.g.held ? null : { text: `conversar com ${p.name}`, run: () => c.say(p.done ? 'Obrigado, carteiro. O senhor é o único que veio.' : p.asks, p.name, { talk: true }) };
           if (!done && near(R.fence.position, 2.4)) return mine
             ? { text: 'vender sem nota (Bostal)', run: () => { const it = c.g.held; consume(it); sold++; Sfx.play.pick(); c.say(['Dois reais e um isqueiro. Fechado.', 'Te dou um guarda-chuva que quase abre.', 'Isso aqui? Meio pastel.', 'Levo. Não pergunta para onde.', 'Último! Ganhou um boné.'][sold - 1], 'TIO DO CAMELÔ', { now: true }); finish(); } }
-            : { text: 'falar com o camelô', run: () => c.say('Pacote perdido é pacote livre, chefia. Traz que eu compro.', 'TIO DO CAMELÔ', { now: true }) };
+            : { text: 'falar com o camelô', run: () => c.say('Pacote perdido é pacote livre, chefia. Traz que eu compro.', 'TIO DO CAMELÔ', { talk: true }) };
           return null;
         },
       };
@@ -270,6 +270,7 @@
         update(dt) {
           if (st.down) return;
           const P = PHASES[st.phase], b = R.boss, p = c.player.pos;
+          c.meter('PACIÊNCIA', st.hp / 5);
           st.safe = Math.max(0, st.safe - dt);
           // Troca de posto: sempre para em cima de uma placa amarela.
           if ((st.move -= dt) <= 0) { st.move = P.stay; st.station = (st.station + 1 + (st.total % 2)) % 3; }

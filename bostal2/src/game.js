@@ -53,23 +53,48 @@
     const goals = chapter.goals();
     if (goals) $('tasks').innerHTML = goals.map((t) => `<li>${t}</li>`).join('');
     else $('tasks').innerHTML = TASKS.filter(([k]) => k !== 'stamps' || g.petition).map(([k, t]) => `<li class="${done[k] ? 'done' : ''}">[${done[k] ? 'x' : ' '}] ${t}</li>`).join('');
+    const sheet = $('tasks').textContent.replace(/[0-9]+/g, '');
+    if (sheet !== g.sheet && g.sheet !== undefined && g.mode === 'play') toast();
+    g.sheet = sheet;
     const panic = g.bostal >= 4;
     $('mood').textContent = `Conduta Bostal: ${g.bostal} · IA em modo ${panic ? 'DESESPERO DE RH' : 'cortesia corporativa'}${office.debt ? ` · Dívida: R$ ${office.debt},00` : ''} · Cartas: ${g.letters.size}/${Story.letters.length}`;
   }
 
+  let toastTimer = 0;
+  function toast() {
+    $('toast').textContent = document.body.classList.contains('touch') ? '📄 Afazeres atualizados (Mochila)' : '📄 Afazeres atualizados (Tab)';
+    $('toast').hidden = false; clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
+  }
+
   // ---------- narrador ----------
-  const speech = { queue: [], left: 0 };
+  const speech = { queue: [], left: 0, cur: null };
+  let cine = null;
+  // Nenhuma fala é cortada: tudo entra na fila e toca até o fim.
   function say(text, who = 'IA', opts = {}) {
-    // Uma fala urgente corta as outras, menos as que abrem conversa.
-    if (opts.now) { speech.queue = speech.queue.filter((q) => q.opts.then); speech.left = 0; if (speech.queue.length) { speech.queue.unshift({ text, who, opts }); return; } }
-    speech.queue.push({ text, who, opts });
+    if (speech.cur?.text === text || speech.queue.some((q) => q.text === text)) return;
+    const line = { text, who, opts };
+    if (opts.reply) { let i = 0; while (speech.queue[i]?.opts.reply) i++; speech.queue.splice(i, 0, line); }
+    // Fala urgente só passa à frente de avisos soltos, nunca no meio de uma conversa.
+    else if (opts.now && !cine?.active && !speech.queue.some((q) => q.opts.then || q.opts.reply || q.opts.talk)) speech.queue.unshift(line);
+    else speech.queue.push(line);
   }
   function once(id, text, who, opts) { if (!g.said[id]) { g.said[id] = true; say(text, who, opts); } }
+  const quiet = () => !speech.cur && !speech.queue.length && !temper.talking;
   function updateSpeech(dt) {
     speech.left -= dt;
     if (speech.left > 0) return;
+    const cur = speech.cur;
+    if (cur) {
+      // Espera a voz terminar (com um limite, para o caso de o navegador engasgar).
+      if (cur.who === 'IA' && Sfx.speaking() && speech.left > -6) return;
+      speech.cur = null;
+      cur.opts.then?.();
+    }
+    if (temper.talking) return; // a pergunta fica na tela até a resposta
     const next = speech.queue.shift();
     if (!next) { $('sub').textContent = ''; return; }
+    speech.cur = next;
     const span = document.createElement('span'), name = document.createElement('em');
     name.textContent = (next.who === 'IA' && g.letters.has('l2') ? 'DÓRIS' : next.who) + ': ';
     name.className = next.who === 'VALDIR' ? 'valdir' : '';
@@ -78,7 +103,6 @@
     speech.left = 1.6 + next.text.length * 0.062;
     // A voz do narrador é só da IA; os outros falam por legenda.
     if (next.who === 'IA') Sfx.speak(next.text, { panic: g.bostal >= 4, whisper: next.opts.whisper });
-    next.opts.then?.();
   }
 
   function bostal(points = 1) {
@@ -92,9 +116,9 @@
     once('surge', 'Pavio aceso. Nesse estado o seu chute quebra vidro, derruba móveis e processos. Não é um elogio. Segure C para respirar.');
   } });
   const trials = Trials.create({ scene, level, portals, player, g, temper, say, once, bostal, burst, flash, shake: (v) => shake(v),
-    quiet: () => !speech.queue.length && speech.left <= 0 && !temper.talking, openDoor: (d) => setDoor(d, true), loseLetter: (then) => readLast(then) });
+    quiet, openDoor: (d) => setDoor(d, true), loseLetter: (then) => readLast(then) });
   const chapter = Chapter.create({ scene, level, portals, player, g, temper, trials, say, once, bostal, burst, flash, shake: (v) => shake(v), respawn: (it) => respawn(it),
-    quiet: () => !speech.queue.length && speech.left <= 0 && !temper.talking, openDoor: (d) => setDoor(d, true), drawTasks: () => drawTasks(), look: () => look(), eye: () => eye(),
+    quiet, openDoor: (d) => setDoor(d, true), drawTasks: () => drawTasks(), look: () => look(), eye: () => eye(),
     setSpawn: (p) => { g.spawn = p; }, toSpawn: () => toSpawn(), card, meter });
   function card(sub, title) {
     const el = $('card').cloneNode(true); // recria o elemento para repetir a animação
@@ -167,7 +191,7 @@
   const look = () => new T.Vector3(0, 0, -1).applyEuler(new T.Euler(g.pitch, g.yaw, 0, 'YXZ'));
 
   function shoot(i) {
-    if (g.mode !== 'play' || !g.gun || g.wake > 0) return;
+    if (g.mode !== 'play' || !g.gun || g.wake > 0 || cine.active) return;
     if (g.held) { say('Uma mão na caixa, outra no gatilho. O RH chama isso de acúmulo de função.', 'IA', { now: true }); drop(); return; }
     const dir = look();
     const hit = Portals.raycast(level.solids, eye(), dir, { passGlass: true });
@@ -215,7 +239,7 @@
     const aimed = (o) => o.pos.clone().setY(o.pos.y + o.h / 2).sub(from).normalize().dot(dir);
     const it = level.items.filter((o) => !o.gone && near(o.pos, 1.9) && Math.abs(p.y - o.pos.y) < 1.2).sort((a, b) => aimed(b) - aimed(a))[0];
     if (it) return { text: it.id === 'milk' ? 'pegar o leite' : `carregar ${it.name}`, run: () => pick(it) };
-    if (near(level.npc.position, 1.8) && !g.loop) return { text: 'ouvir reclamação', run: rant };
+    if (near(level.npc.position, 1.8) && !g.loop) return { text: 'ouvir reclamação', run: () => rant() };
     if (g.ticket < 0 && !g.queueDone && near(level.ticket)) return { text: 'retirar senha', run: takeTicket };
     if (!g.petition && near({ x: -1.9, y: 0, z: -77 })) return { text: 'entregar o abaixo-assinado', run: deliver };
     if (near(level.cat.position, 1.6)) return { text: 'fazer carinho no gato', run: petCat };
@@ -229,7 +253,7 @@
 
   // Chute livre: acerta gente, caixa, vidro e, na falta de tudo isso, a parede.
   function freeKick() {
-    if (g.mode !== 'play' || g.wake > 0) return;
+    if (g.mode !== 'play' || g.wake > 0 || cine.active) return;
     if (!level.cellDoor.open && Math.hypot(player.pos.x, player.pos.z) < 2.2) { kick(); return; }
     if (leg.start(freeKickHit)) { g.kickDoor = false; Sfx.play.swoosh(); }
   }
@@ -271,14 +295,14 @@
   function openPaper(data, onClose) {
     g.mode = 'read'; g.onRead = onClose;
     for (const k in keys) keys[k] = false;
-    window.speechSynthesis?.cancel(); document.exitPointerLock?.();
+    Sfx.pauseVoice(true); document.exitPointerLock?.();
     $('letter-title').textContent = data.title; $('letter-sub').textContent = data.sub;
     $('letter-text').replaceChildren(...data.body.map((t) => { const e = document.createElement('p'); e.textContent = t; return e; }));
     $('letter').hidden = false; $('letter-text').scrollTop = 0; $('letter-text').focus();
   }
   function closePaper() {
     if (!$('term').hidden) { closeTerm(); return; }
-    $('letter').hidden = true; g.mode = 'play'; lock();
+    $('letter').hidden = true; g.mode = 'play'; Sfx.pauseVoice(false); lock();
     const f = g.onRead; g.onRead = null; f?.();
   }
   const AFTER = {
@@ -323,7 +347,7 @@
     g.mode = 'read';
     g.readTime = performance.now();
     for (const k in keys) keys[k] = false;
-    window.speechSynthesis?.cancel();
+    Sfx.pauseVoice(true);
     document.exitPointerLock?.();
     $('term').hidden = false;
     $('term-text').scrollTop = 0;
@@ -332,6 +356,7 @@
   function closeTerm() {
     $('term').hidden = true;
     g.mode = 'play';
+    Sfx.pauseVoice(false);
     lock();
   }
   // Só conta como lido se chegou ao fim e não foi num relance.
@@ -386,14 +411,14 @@
   }
   function respawn(it) { it.pos.copy(it.home); it.vel.set(0, 0, 0); }
 
-  function rant() {
+  function rant(auto) {
     const lines = [
       'Vinte e sete por cento! Em cima de um salário que eu nem recebi!',
       'Eu declarei o cubo como dependente. Caí na malha fina.',
       'Tem imposto sobre portal agora. Na entrada E na saída.',
     ];
     g.rants = (g.rants || 0) + 1;
-    say(lines[(g.rants - 1) % lines.length], 'CONTRIBUINTE', { now: true });
+    say(lines[(g.rants - 1) % lines.length], 'CONTRIBUINTE', auto ? { bark: true } : { talk: true });
   }
 
   function takeTicket() {
@@ -424,13 +449,13 @@
     if (!g.loop) {
       npc.rotation.y = Math.atan2(player.pos.x - npc.position.x, player.pos.z - npc.position.z);
       g.grumble = (g.grumble || 3) - dt;
-      if (player.pos.z < -10 && player.pos.z > -30 && g.grumble <= 0 && !speech.queue.length && speech.left <= 0) { rant(); g.grumble = 14; }
+      if (player.pos.z < -10 && player.pos.z > -30 && g.grumble <= 0 && !speech.queue.length && speech.left <= 0) { rant(true); g.grumble = 14; }
       if (!a.active || !b.active) return;
       for (const [floor, exit] of [[a, b], [b, a]]) {
         if (floor.normal.y > 0.5 && Math.hypot(floor.pos.x - npc.position.x, floor.pos.z - npc.position.z) < 0.9) {
           g.loop = { floor, exit, t: 0, home: npc.position.clone() };
           bostal(); temper.add(-8);
-          say('AAAAAAAAH! ISSO É TRIBUTÁVEEEEL?!', 'CONTRIBUINTE', { now: true });
+          say('AAAAAAAAH! ISSO É TRIBUTÁVEEEEL?!', 'CONTRIBUINTE', { now: true, bark: true });
           say('Excelente momentum. A física continua funcionando, ao contrário da sua vida.');
           temper.react('npc');
           say('Agora, dirija-se à saída antes que o estagiário da limpeza passe pano.');
@@ -539,7 +564,7 @@
     }
 
     g.idle = moving || g.held ? 0 : g.idle + dt;
-    if (g.idle > 14 && !temper.talking && g.room < 16 && speech.left <= 0 && g.ticket < 0) {
+    if (g.idle > 14 && !temper.talking && g.room < 16 && quiet() && g.ticket < 0) {
       const lines = ['Você está encarando a parede. Ela também está desconfortável.', 'Esse silêncio está sendo cobrado como hora extra. Não para você.', 'Tudo bem ficar parado. É exatamente o que o seu chefe faz.'];
       say(lines[(g.idles = (g.idles || 0) + 1) % lines.length]);
       temper.react('idle');
@@ -547,6 +572,12 @@
     }
   }
 
+  function animateDoors(dt) {
+    for (const d of g.doors) {
+      d.mesh.position.y += ((d.open ? 4.4 : 1.5) - d.mesh.position.y) * Math.min(1, dt * 5);
+      d.mesh.visible = d.mesh.position.y < 4.2;
+    }
+  }
   function updateStory(dt) {
     const p = player.pos;
     leg.update(dt);
@@ -581,11 +612,7 @@
       m.rotation.set(-t * Math.PI / 2, 0, (1 - t) * 0.044);
       m.position.set(0, 1.5 * (1 - t) + 0.12, -t * 1.5);
     }
-    for (const d of g.doors) {
-      const goal = (d.open ? 4.4 : 1.5);
-      d.mesh.position.y += (goal - d.mesh.position.y) * Math.min(1, dt * 5);
-      d.mesh.visible = d.mesh.position.y < 4.2;
-    }
+    animateDoors(dt);
     if (p.z < -11) once('test', 'Teste 01. Coloque o Cubo de Companhia no botão. Ele está na contenção, lá em cima. Use as paredes brancas.');
     if (p.z < -67 && !g.said.queue) { once('queue', 'O guichê. Há uma fila. A arma de portais NÃO é um crachá preferencial.'); temper.converse('queue'); }
     if (p.z < -74 && g.room === 5 && !g.queueDone && !g.said.cut) { g.said.cut = true; g.how.queue = 'bostal'; bostal(3); say('Você furou a fila com um buraco no espaço-tempo. Isso é CONDUTA ANTISSOCIAL. Vai constar.', 'IA', { now: true }); }
@@ -606,7 +633,7 @@
       g.bark = (g.bark || 1) - dt;
       if (g.bark <= 0) { Sfx.play.bark(); g.bark = 2 + Math.random() * 2; }
       if (Math.random() < 0.15) Sfx.play.crackle();
-      if (p.z < -391.5) finish();
+      if (p.z < -391.5 && quiet()) finish();
     }
   }
 
@@ -673,8 +700,6 @@
     level.cat.lookAt(player.pos.x, level.cat.position.y, player.pos.z);
     level.cat.tail.rotation.z = Math.sin(g.time * 2.4) * 0.5;
     for (const l of level.letters) { l.mesh.rotation.y = g.time * 1.2; l.mesh.position.y = l.pos.y + 0.38 + Math.sin(g.time * 2) * 0.05; }
-    level.holo.visible = player.pos.z < 0.5 && g.room < 2;
-    if (level.holo.visible) { level.holo.position.y += (2.35 - level.holo.position.y) * Math.min(1, dt * 1.6); level.holo.material.opacity = 0.78 + Math.random() * 0.1; }
     const z = player.pos.z;
     let r = g.room;
     while (r < ROOMS.length - 1 && z < ROOMS[r + 1].z - 0.6) r++;
@@ -690,8 +715,6 @@
     }
     if (ROOMS[r].cat) level.cat.position.set(...ROOMS[r].cat);
     const fresh = r > g.maxRoom;
-    // Não deixa a conversa da sala anterior atrasar a apresentação da próxima.
-    if (fresh) speech.queue = speech.queue.filter((q, i, all) => q.opts.then || i >= all.length - 2);
     chapter.enter(r, fresh);
     drawTasks();
     if (!fresh) return;
@@ -733,20 +756,47 @@
     drawTasks();
   }
 
+  cine = Cine.create({ scene, level, player, g, ROOMS });
+
+  // ---------- mochila: a folha de afazeres ----------
+  function bag(open) {
+    if (open ? g.mode !== 'play' || cine.active : g.mode !== 'bag') return;
+    g.mode = open ? 'bag' : 'play';
+    for (const k in keys) keys[k] = false;
+    Sfx.pauseVoice(open);
+    if (open) {
+      drawTasks();
+      const pocket = [g.gun && 'Arma de Portais (com fita isolante)', g.held && `Carregando: ${g.held.name}`, `Cartas extraviadas: ${g.letters.size} de ${Story.letters.length}`].filter(Boolean);
+      $('pocket').replaceChildren(...pocket.map((t) => { const e = document.createElement('li'); e.textContent = t; return e; }));
+      document.exitPointerLock?.();
+    } else lock();
+    $('bag').hidden = !open;
+    $('toast').hidden = true;
+  }
+
   // ---------- laço principal ----------
   function update(dt) {
     g.time += dt;
-    updatePlayer(dt);
-    updateItems(dt);
-    updateNpc(dt);
-    updateStory(dt);
+    if (cine.active) {
+      // Durante a conversa o mundo espera: ninguém anda, cai, atira ou perde tempo.
+      temper.update(dt, { noise: trials.noise() });
+      animateDoors(dt);
+      updateRooms(dt);
+    } else {
+      updatePlayer(dt);
+      updateItems(dt);
+      updateNpc(dt);
+      updateStory(dt);
+    }
     updateSpeech(dt);
+    const lines = speech.cur ? [speech.cur, ...speech.queue] : speech.queue;
+    cine.update(dt, { speaking: speech.cur?.who, lines, asking: temper.talking, hold: g.wake > 0 || leg.active });
     for (let i = g.parts.length - 1; i >= 0; i--) {
       const q = g.parts[i];
       q.life -= dt; q.v.y -= 9 * dt; q.m.position.addScaledVector(q.v, dt);
       if (q.life <= 0) { scene.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); g.parts.splice(i, 1); }
     }
-    const t = g.mode === 'play' && target();
+    const t = g.mode === 'play' && !cine.active && target();
     $('prompt').textContent = t ? `${document.body.classList.contains('touch') ? 'Usar' : '[E]'}: ${t.text}` : g.breathing ? temper.breathText() : g.ticket > 0 ? `Senha B-4012 · aguarde ${Math.ceil(g.ticket)} s` : '';
     $('dot-a').classList.toggle('on', portals.list[0].active);
     $('dot-b').classList.toggle('on', portals.list[1].active);
@@ -767,16 +817,19 @@
       camera.position.y += (Math.random() - 0.5) * g.shake * 0.4;
     }
     g.fovKick *= Math.exp(-7 * dt);
-    const fov = 75 + g.fovKick;
+    const fov = cine.active ? cine.fov : 75 + g.fovKick;
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
     handGun.position.z += (-0.45 - handGun.position.z) * Math.min(1, dt * 12);
     portals.renderViews(camera, g.time, dt);
     renderer.render(scene, camera);
-    if (leg.active || handGun.visible) {
+    if (leg.active || (handGun.visible && !cine.active)) {
       if (legCam.aspect !== camera.aspect) { legCam.aspect = camera.aspect; legCam.updateProjectionMatrix(); }
       renderer.autoClear = false;
       renderer.clearDepth();
+      const held = handGun.visible;
+      if (cine.active) handGun.visible = false;
       renderer.render(leg.scene, legCam);
+      handGun.visible = held;
       renderer.autoClear = true;
     }
   }
@@ -799,16 +852,18 @@
     try { canvas.requestPointerLock()?.catch?.(() => {}); } catch (e) { /* segue com arrastar para olhar */ }
   }
   function turn(dx, dy, s) {
+    if (cine.active) return;
     g.yaw -= dx * s;
     g.pitch = Math.max(-1.5, Math.min(1.5, g.pitch - dy * s));
   }
-  function use() { if (g.mode === 'play') target()?.run(); }
+  function use() { if (g.mode === 'play' && !cine.active) target()?.run(); }
   function pause(on) {
     if (g.mode === 'start' || g.mode === 'end') return;
     g.mode = on ? 'pause' : 'play';
     $('pause').hidden = !on;
     for (const k in keys) keys[k] = false;
-    if (on) { window.speechSynthesis?.cancel(); document.exitPointerLock?.(); } else lock();
+    Sfx.pauseVoice(on);
+    if (on) document.exitPointerLock?.(); else lock();
   }
 
   let drag = null, wasLocked = false;
@@ -848,6 +903,8 @@
     keys[e.code] = true;
     if (e.code === 'Space') e.preventDefault();
     if (e.repeat) return;
+    if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault(); bag(g.mode !== 'bag'); return; }
+    if (g.mode === 'bag') { if (e.code === 'Escape') bag(false); return; }
     if (g.mode === 'read') { if (e.code === 'Escape') closePaper(); return; }
     if (e.code === 'Escape') pause(g.mode === 'play');
     if (g.mode !== 'play') return;
@@ -885,6 +942,7 @@
     b.blur();
     const act = b.dataset.act;
     if (act === 'pause') pause(true);
+    if (act === 'bag') bag(true);
     if (act === 'mute') { Sfx.setMuted(!Sfx.state.muted); $('btn-mute').textContent = `Som: ${Sfx.state.muted ? 'não' : 'sim'}`; }
     if (act === 'voice') { Sfx.state.voice = !Sfx.state.voice; window.speechSynthesis?.cancel(); $('btn-voice').textContent = `Voz: ${Sfx.state.voice ? 'sim' : 'não'}`; }
   }));
@@ -917,6 +975,7 @@
   $('btn-term-close').addEventListener('click', () => { $('btn-term-close').blur(); closeTerm(); });
   $('btn-resume').addEventListener('click', () => { $('btn-resume').blur(); pause(false); });
   $('btn-letter').addEventListener('click', closePaper);
+  $('btn-bag-close').addEventListener('click', () => { $('btn-bag-close').blur(); bag(false); });
   const wipe = () => { try { localStorage.removeItem(SAVE); } catch (e) { /* sem armazenamento */ } location.reload(); };
   $('btn-restart').addEventListener('click', wipe);
   $('btn-again').addEventListener('click', wipe);
@@ -932,5 +991,5 @@
   requestAnimationFrame(frame);
 
   // Ganchos usados pelo teste automatizado.
-  window.__bostal = { temper, trials, chapter, ROOMS, freeKick, closePaper, restore, save, office, g, player, level, portals, shoot, use, update, draw, keys, target };
+  window.__bostal = { get cine() { return cine; }, bag, speech, temper, trials, chapter, ROOMS, freeKick, closePaper, restore, save, office, g, player, level, portals, shoot, use, update, draw, keys, target };
 })();

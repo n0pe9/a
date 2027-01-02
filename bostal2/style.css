@@ -12,13 +12,6 @@ button:hover { border-color: #27a7ff; }
 #cross i.on { background: currentColor; }
 #cross.nogun i { display: none; }
 
-#list { position: fixed; left: 12px; top: 12px; width: 280px; padding: 10px 14px; font-family: "Comic Sans MS", "Comic Neue", cursive; font-size: 13px; color: #dff4ff;
-  background: radial-gradient(circle at 88% 20%, rgba(120,72,30,.55) 0 14px, transparent 17px), rgba(20,90,170,.62);
-  border: 1px solid #7fd0ff; box-shadow: 0 0 18px rgba(60,170,255,.5); text-shadow: 0 0 2px #7fd0ff; }
-#list ul { list-style: none; margin: 6px 0; padding: 0; }
-#list li { margin: 3px 0; } #list li.done { text-decoration: line-through; opacity: .6; }
-#mood { font-size: 11px; color: #ffe08a; }
-
 #top { position: fixed; right: 10px; top: 10px; display: flex; gap: 6px; }
 #top button { padding: 5px 9px; font-size: 12px; opacity: .85; }
 #prompt { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); font-weight: 700; text-shadow: 0 0 4px #000, 0 0 2px #000; white-space: nowrap; }
@@ -60,8 +53,6 @@ button:hover { border-color: #27a7ff; }
 #talk button:disabled { opacity: .5; cursor: not-allowed; }
 #end h2 { margin: 0; color: #ffd400; } #report { max-width: 560px; font-size: 14px; color: #a9bacb; line-height: 1.6; }
 
-body.touch #list { width: 180px; font-size: 9px; padding: 6px 8px; left: 8px; top: 8px; }
-body.touch #list li { margin: 1px 0; } body.touch #list li.done { display: none; } body.touch #mood { font-size: 9px; }
 body.touch #sub { bottom: auto; top: 48px; left: auto; right: 8px; transform: none; font-size: 12px; width: min(420px, 55vw); }
 body.touch #stick { bottom: 24px; } body.touch #pads { bottom: 20px; }
 
@@ -77,3 +68,20 @@ body.touch #talk button { padding: 6px 10px; font-size: 12px; }
 #sub em.valdir { color: #ffb454; }
 body.touch #meter { width: 120px; font-size: 10px; left: 47%; }
 body.touch #card { top: 26%; padding: 8px; } body.touch #card b { font-size: 30px; }
+
+#fuse { position: fixed; left: 12px; top: 12px; width: 220px; margin: 0; padding: 6px 10px 8px; font-weight: 700; background: rgba(6,10,16,.65); border: 1px solid #7fd0ff55; }
+body.touch #fuse { width: 150px; left: 8px; top: 8px; padding: 4px 8px 6px; }
+#bag .sheet { width: min(430px, 92vw); text-align: left; font-family: "Comic Sans MS", "Comic Neue", cursive; max-height: 92vh; overflow: auto; }
+#bag h2, #bag h3 { margin: 4px 0 8px; } #tasks, #pocket { list-style: none; margin: 6px 0; padding: 0; } #tasks li, #pocket li { margin: 6px 0; } #tasks li.done { text-decoration: line-through; opacity: .55; }
+#mood { font-size: 12px; opacity: .75; margin: 8px 0 14px; }
+#toast { position: fixed; left: 12px; top: 70px; padding: 5px 10px; background: #f6ecd0; color: #111; font-size: 13px; font-weight: 700; }
+body.touch #toast { left: 8px; top: 52px; font-size: 11px; }
+#bars i { position: fixed; left: 0; right: 0; height: 11vh; background: #000; pointer-events: none; transition: transform .35s; }
+#bars i:first-child { top: 0; transform: translateY(-100%); } #bars i:last-child { bottom: 0; transform: translateY(100%); }
+body.cine #bars i { transform: none; }
+#sub, #talk, #top { z-index: 2; }
+body.cine #cross, body.cine #fuse, body.cine #meter, body.cine #toast, body.cine #prompt, body.cine #touch, body.cine [data-act=bag] { display: none; }
+.panel { z-index: 5; }
+body.touch.cine #talk { left: 50%; top: auto; bottom: 6px; transform: translateX(-50%); width: min(560px, 94vw); }
+body.touch.cine #talk button { padding: 4px 10px; font-size: 11px; }
+body.touch.cine #talk-options { gap: 3px; }
