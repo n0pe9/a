@@ -37,7 +37,36 @@ Vai de 0 a 100. A partir de 80 é surto: o chute quebra vidro e derruba móveis,
 Sobe com recusas, boletos, topadas e respostas explosivas. Desce respirando, fazendo carinho no gato ou respondendo com calma.
 
 ## Arquivos
-`src/story.js` textos · `src/temper.js` pavio e conversas · `src/cine.js` telas, girafa e câmera · `src/models.js` personagens e objetos · `src/rooms.js` salas novas · `src/trials.js` testes 2 a 4 e final ·
-`src/chapter.js` base do capítulo 1 · `src/chapter-a.js` fases 1 a 4 · `src/chapter-b.js` fases 5 a 8 ·
-`src/level.js` cenário base · `src/portals.js` portais · `src/office.js` repartição · `src/kick.js` chute · `src/audio.js` som e voz · `src/game.js` laço, física e salvamento.
-`lib/three.min.js` é o Three.js 0.149 (licença MIT em `lib/LICENSE`).
+O jogo são scripts comuns, sem etapa de build. A ordem no `index.html` importa.
+
+- `src/story.js` textos · `src/audio.js` som e voz · `src/temper.js` pavio e conversas · `src/cine.js` telas, girafa e câmera
+- `src/level.js` cenário base · `src/rooms.js` salas novas · `src/models.js` personagens e objetos · `src/portals.js` portais · `src/kick.js` chute
+- `src/trials.js` testes 2 a 4 e final · `src/office.js` repartição
+- `src/chapter.js` base do capítulo 1 · `src/phases/` uma fase por arquivo, de `1-triagem.js` a `8-gerente.js` (a ordem é a das salas)
+- `src/game/` o motor, em arquivos que penduram suas funções no objeto `Game`:
+  - `core.js` cena e estado (carrega primeiro)
+  - `hud.js` folha de afazeres e efeitos · `speech.js` fila de falas · `physics.js` colisão
+  - `systems.js` liga pavio, testes, capítulo e repartição
+  - `papers.js` cartas, termo e arma · `events.js` porta, fila e Núcleo · `actions.js` atirar, usar, chutar, carregar
+  - `world.js` o que acontece a cada quadro e o fim · `checkpoints.js` salas e salvamento
+  - `loop.js` mochila, laço e desenho · `input.js` teclado, mouse, toque e menus
+- `lib/three.min.js` é o Three.js 0.149 (licença MIT em `lib/LICENSE`).
+
+Um arquivo de `src/game/` só pode tirar de `Game`, no topo, o que arquivos anteriores já penduraram. Para usar algo de um arquivo posterior, chame `Game.nome()` na hora do uso.
+
+## Testes
+Precisam de Node e do Playwright (o jogo em si não precisa de nada).
+
+```
+npm install
+npx playwright install chromium
+npm test
+```
+
+- `tests/full.test.js certo|bostal|demissao`: zera o jogo por cada caminho e confere os três finais e o "Continuar".
+- `tests/dialogue.test.js`: falas sem corte, mundo parado, câmera na tela, mochila.
+- `tests/controls.test.js`: teclado, mouse, menus e o laço de quadros.
+- `tests/mobile.test.js`: toque em tela de celular.
+- `tests/browser/` tem o jogador automático e a solução de cada fase. Uma fase nova precisa da sua em `chapter.js`.
+
+Quando algo falha, a captura de tela fica em `tests/out/`. Os testes não ouvem o áudio.

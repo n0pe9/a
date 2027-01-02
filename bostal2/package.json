@@ -1,0 +1,7 @@
+{
+  "name": "bostal2",
+  "private": true,
+  "description": "O jogo não precisa de instalação; este arquivo serve só aos testes.",
+  "scripts": { "test": "node tests/run.js" },
+  "devDependencies": { "playwright": "^1.63.0" }
+}
